@@ -98,23 +98,22 @@ function buildTabbar() {
   nav.className = 'zen-tabbar';
   nav.setAttribute('aria-label', 'Navigazione principale');
   nav.innerHTML = `
-    <a class="zen-tab" href="index.html" aria-label="Home"${current('home')}>${icon('home')}</a>
-    <button class="zen-tab" type="button" data-open-sheet="zen-sections" aria-label="Sezioni">${icon('grid')}</button>
-    ${addSel ? `<button class="zen-tab add" type="button" aria-label="${escapeHtml(body.dataset.addLabel || 'Aggiungi')}">${icon(body.dataset.addIcon || 'plus')}</button>` : ''}
     <button class="zen-tab" type="button" id="zen-tab-assistant" aria-label="Assistente">${icon('chat')}</button>
+    ${addSel ? `<button class="zen-tab add" type="button" aria-label="${escapeHtml(body.dataset.addLabel || 'Aggiungi')}">${icon(body.dataset.addIcon || 'plus')}</button>` : ''}
+    <a class="zen-tab" href="index.html" aria-label="Home"${current('home')}>${icon('home')}</a>
     <button class="zen-tab" type="button" data-open-sheet="zen-profile" aria-label="Profilo" id="zen-tab-profile">${icon('user')}</button>`;
   body.append(nav);
 
   nav.querySelector('#zen-tab-assistant').addEventListener('click', openAssistant);
 
-  // Scorciatoia nascosta: tenendo premuto "Sezioni" per un secondo e mezzo compaiono le misure dello schermo
-  const gridBtn = nav.querySelector('[data-open-sheet="zen-sections"]');
+  // Scorciatoia nascosta: tenendo premuto "Home" per un secondo e mezzo compaiono le misure dello schermo
+  const gridBtn = nav.querySelector('a[href="index.html"]');
   let pressTimer;
   gridBtn.addEventListener('touchstart', () => {
     pressTimer = setTimeout(() => { gridBtn.dataset.long = '1'; openScreenReport(); }, 1500);
   }, { passive: true });
   ['touchend', 'touchcancel', 'touchmove'].forEach(ev => gridBtn.addEventListener(ev, () => clearTimeout(pressTimer), { passive: true }));
-  gridBtn.addEventListener('click', e => {           // la pressione lunga non deve aprire anche "Sezioni"
+  gridBtn.addEventListener('click', e => {           // la pressione lunga non deve aprire anche la Home
     if (gridBtn.dataset.long) { e.stopPropagation(); e.preventDefault(); delete gridBtn.dataset.long; }
   });
   nav.querySelector('.add')?.addEventListener('click', () => {

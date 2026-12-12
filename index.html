@@ -17,6 +17,10 @@
   <style>
     /* Home: solo il mosaico delle sezioni e il footer */
     .home-tiles { padding-top: var(--space-2); }
+    /* Pulsantoni tutti dello stesso colore, senza numeri */
+    #home-tiles .hc { --t: var(--geco-blue) !important; }
+    #home-tiles .hc-num { display: none; }
+    #home-tiles .hc.w .hc-title, #home-tiles .hc.w .hc-meta { padding-right: 0; }
     .bday-initials {
       width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
       background: var(--sakura-soft); color: var(--bark); font-weight: 600; font-size: var(--fs-sm); flex-shrink: 0;
