@@ -16,10 +16,10 @@ export const SECTION_GROUPS = [
   ]},
   { title: 'Mente e spirito', items: [
     { href: 'meditazione.html', desc: 'Pratica e presenza.', title: 'Spiritualità', sub: 'pratica · presenza', icon: 'flower', tone: 'sakura' },
-    { href: 'salute-mentale.html', desc: 'Emozioni, diario e la tua storia.', title: 'Salute mentale', sub: 'emozioni · diario', icon: 'heart', tone: 'sakura' },
+    { href: 'salute-mentale.html', desc: 'Emozioni, diario e la tua storia.', title: 'Salute Mentale', sub: 'emozioni · diario', icon: 'heart', tone: 'sakura' },
   ]},
   { title: 'Relazioni e mondo', items: [
-    { href: 'armonia-sociale.html', desc: 'Le persone a cui tieni.', title: 'Relazioni', sub: 'contatti', icon: 'users', tone: 'sky' },
+    { href: 'armonia-sociale.html', desc: 'Le persone a cui tieni.', title: 'Armonia Sociale', sub: 'contatti', icon: 'users', tone: 'sky' },
     { href: 'contributo-al-mondo.html', desc: 'Il tuo impatto sul mondo.', title: 'Contributo al mondo', sub: 'impatto · significato', icon: 'globe', tone: 'leaf' },
   ]},
   { title: 'Passioni', items: [

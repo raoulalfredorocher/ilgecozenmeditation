@@ -90,8 +90,7 @@
     const HOME = ['bucket-list.html', 'direzione.html', 'alimentazione.html', 'allenamento.html', 'meditazione.html',
       'passioni.html', 'armonia-sociale.html', 'salute-mentale.html', 'contributo-al-mondo.html', 'calendario.html', 'salute.html'];
     const byHref = Object.fromEntries(SECTION_GROUPS.flatMap(g => g.items).map(s => [s.href, s]));
-    const TITOLI = { 'armonia-sociale.html': 'Armonia Sociale', 'salute-mentale.html': 'Salute Mentale' };   // nomi sulla Home
-    renderCards(document.getElementById('home-tiles'), HOME.map(href => ({ ...byHref[href], title: TITOLI[href] || byHref[href].title })));
+    renderCards(document.getElementById('home-tiles'), HOME.map(href => byHref[href]));
 
     /* ── Utente: compleanni in arrivo ── */
     waitForUser().then(async () => {

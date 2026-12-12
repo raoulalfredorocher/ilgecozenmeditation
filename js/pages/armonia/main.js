@@ -320,7 +320,7 @@ $('ar-add').addEventListener('click', () => openEditor(null));
 
 // ─── Import vCard (esportazione contatti iPhone) ─────────────────────────
 // La lettura del file è in export.js (`parseVCard`): NOTE → memorie, come le scrive l'export.
-const actionsSheet = createSheet({ title: 'Armonia sociale', body: `
+const actionsSheet = createSheet({ title: 'Armonia Sociale', body: `
   <div class="zen-section">
     <div class="zen-eyebrow">Esporta</div>
     <div class="list">
