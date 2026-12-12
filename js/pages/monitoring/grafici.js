@@ -25,6 +25,8 @@ try { const a = localStorage.getItem('zen_gz_area'); if (AREE.some(x => x[0] ===
 let range = 7;                        // periodo di partenza: l'ultima settimana
 let ctx = null;                       // dati completi caricati una volta
 let profile = null;                   // per il bilancio (fabbisogno del giorno)
+/** Profilo con le pesate della bilancia: il peso e la % di grasso di ogni giorno arrivano da lì (core/bilancio.js). */
+const prof = () => profile && { ...profile, bilancia: health.bilancia };
 let notte = null, giorno = null;      // notte e giorno scelti nei grafici "la notte" e "il battito della giornata"
 const open = { med: false, wk: false };
 
@@ -46,7 +48,7 @@ function attivita(days) {
   // kcal: quelle misurate dall'orologio e quelle che entrano nel bilancio (al netto del riposo; per i pesi al massimo 3 kcal/kg/ora)
   const kcalTxt = r => {
     const k = num(r.kcal); if (!k) return '';
-    const f = profile ? profileOn(profile, r.data) : null, base = f ? calcTdee(f) : 0;
+    const f = profile ? profileOn(prof(), r.data) : null, base = f ? calcTdee(f) : 0;
     const net = base ? netWorkoutKcal(k, num(r.durata), base, parseFloat(f.peso), isForza(r)) : null;
     return net != null && Math.abs(net - k) >= 5 ? `${it(k)} kcal orologio · ${it(net)} nel bilancio` : `${it(k)} kcal`;
   };
@@ -71,7 +73,7 @@ function balances(from, to) {
   if (!profile) return out;
   Object.keys(ctx?.diary || {}).filter(k => k >= from && k <= to).forEach(k => {
     const W = [...(ctx.log || []), ...(ctx.brevi || [])].filter(r => r.data === k);   // nel fabbisogno anche le attività brevi
-    const b = dayBalance(profile, k, { passi: health.days[k]?.passi, sessioni: W.map(r => ({ kcal: num(r.kcal), durata: num(r.durata), forza: isForza(r) })), ingerite: ctx.diary[k] });
+    const b = dayBalance(prof(), k, { passi: health.days[k]?.passi, sessioni: W.map(r => ({ kcal: num(r.kcal), durata: num(r.durata), forza: isForza(r) })), ingerite: ctx.diary[k] });
     if (b) out[k] = b;
   });
   return out;

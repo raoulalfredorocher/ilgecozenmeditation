@@ -14,7 +14,7 @@ import { num } from './state.js';
 import { mergeManual } from '../../core/salute-merge.js';
 
 /** Dati per giorno: `watch` dall'orologio, `manual` inseriti a mano, `days` = la loro unione (mergeManual). */
-export const health = { days: {}, watch: {}, manual: {}, curve: {} };
+export const health = { days: {}, watch: {}, manual: {}, curve: {}, bilancia: {} };
 const recompute = () => { health.days = mergeManual(health.watch, health.manual); };
 
 /** Ascolta salute_giorni e salute_manuale (appena Auth è pronto, via onAuthStateChanged); `onChange` viene chiamata a ogni aggiornamento. */
@@ -25,7 +25,8 @@ export function watchHealth(onChange) {
     try {
       onSnapshot(doc(db, 'users', uid, 'direction', 'salute_giorni'), snap => {
         health.watch = snap.exists() ? (snap.data().days || {}) : {};
-        health.curve = snap.exists() ? (snap.data().curve || {}) : {};     // battito e respirazione ogni 2 minuti (ultimi 14 giorni)
+        health.curve = snap.exists() ? (snap.data().curve || {}) : {};
+        health.bilancia = snap.exists() ? (snap.data().bilancia || {}) : {};   // pesate della bilancia (peso del giorno nel fabbisogno)     // battito e respirazione ogni 2 minuti (ultimi 14 giorni)
         recompute(); onChange?.();
       }, err => console.warn('salute', err));
       onSnapshot(doc(db, 'users', uid, 'direction', 'salute_manuale'), snap => {

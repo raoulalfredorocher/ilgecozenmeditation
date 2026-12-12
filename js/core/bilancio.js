@@ -17,10 +17,29 @@ export function calcTdee(f) {
   return Math.round(bmr * lavoro);
 }
 
-/** Peso e % di grasso valevoli in una data: l'ultima misura dello storico fino a quel giorno. */
+/**
+ * Pesate della bilancia (salute_giorni.bilancia, scritte da scripts/sync_zepp.py) → voci di storico { date, peso, bf, bilancia: true }.
+ * Il peso è quello della pesata del giorno; la % di grasso è la media delle pesate degli ultimi 7 giorni
+ * (con la bilancia a impedenza oscilla di 1–2 punti da un giorno all'altro, la media è più affidabile).
+ */
+export function scaleHistory(bil) {
+  const ks = Object.keys(bil || {}).filter(k => parseFloat(bil[k]?.peso) > 0).sort();
+  return ks.map(k => {
+    const da = new Date(new Date(k + 'T12:00:00').getTime() - 6 * 86400000).toISOString().slice(0, 10);
+    const g = ks.filter(x => x >= da && x <= k).map(x => parseFloat(bil[x].grasso)).filter(v => v > 0);
+    return { date: k, peso: parseFloat(bil[k].peso), bf: g.length ? Math.round(g.reduce((a, b) => a + b, 0) / g.length * 10) / 10 : '', bilancia: true };
+  });
+}
+
+/**
+ * Peso e % di grasso valevoli in una data: l'ultima misura fino a quel giorno, tra lo storico del profilo (misure a mano)
+ * e le pesate della bilancia (`profile.bilancia`); nello stesso giorno vale la bilancia.
+ */
 export function profileOn(profile, key) {
   const p = profile || {};
-  const h = (p.history || []).filter(x => x.date && parseFloat(x.peso)).sort((a, b) => a.date.localeCompare(b.date));
+  const bil = scaleHistory(p.bilancia), conBil = new Set(bil.map(x => x.date));
+  const h = [...(p.history || []).filter(x => !conBil.has(x.date)), ...bil]
+    .filter(x => x.date && parseFloat(x.peso)).sort((a, b) => a.date.localeCompare(b.date));
   if (!h.length) return p;
   let m = h[0];
   for (const x of h) if (x.date <= key) m = x;
