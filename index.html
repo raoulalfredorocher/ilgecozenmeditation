@@ -17,12 +17,14 @@
   <style>
     /* Home: solo il mosaico delle sezioni e il footer */
     .home-tiles { padding-top: var(--space-2); }
-    /* Pulsantoni: blu e rosa alternati, solo il titolo, senza numeri */
+    /* Pulsantoni: blu e rosa alternati, solo il titolo (leggero, centrato), senza numeri né icone */
     #home-tiles .hc { --t: var(--geco-blue) !important; }
     #home-tiles .hc:nth-child(even) { --t: #F0A6B5 !important; }   /* rosa del logo */
     #home-tiles .hc-meta, #home-tiles .hc-desc { display: none; }
-    #home-tiles .hc-title { font-weight: 700; }
-    #home-tiles .hc { justify-content: center; padding-top: var(--space-3); padding-bottom: var(--space-3); }
+    #home-tiles .hc-ic { display: none; }
+    #home-tiles .hc { justify-content: center; padding: var(--space-3) var(--space-4) var(--space-3) calc(var(--space-4) + 6px); }
+    #home-tiles .hc-title, #home-tiles .hc.w .hc-title, #home-tiles .hc.t .hc-title {
+      font: 400 1.125rem/1.3 var(--font); letter-spacing: .01em; padding-right: 0; }
     #home-tiles .hc:nth-child(even) { background: linear-gradient(120deg, color-mix(in srgb, var(--t) 30%, var(--card)), var(--card) 72%); }
     #home-tiles .hc-num { display: none; }
     #home-tiles .hc.w .hc-title, #home-tiles .hc.w .hc-meta { padding-right: 0; }
