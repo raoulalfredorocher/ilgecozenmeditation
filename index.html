@@ -17,8 +17,13 @@
   <style>
     /* Home: solo il mosaico delle sezioni e il footer */
     .home-tiles { padding-top: var(--space-2); }
-    /* Pulsantoni tutti dello stesso colore, senza numeri */
+    /* Pulsantoni: blu e rosa alternati, solo il titolo, senza numeri */
     #home-tiles .hc { --t: var(--geco-blue) !important; }
+    #home-tiles .hc:nth-child(even) { --t: #F0A6B5 !important; }   /* rosa del logo */
+    #home-tiles .hc-meta, #home-tiles .hc-desc { display: none; }
+    #home-tiles .hc-title { font-weight: 700; }
+    #home-tiles .hc { justify-content: center; padding-top: var(--space-3); padding-bottom: var(--space-3); }
+    #home-tiles .hc:nth-child(even) { background: linear-gradient(120deg, color-mix(in srgb, var(--t) 30%, var(--card)), var(--card) 72%); }
     #home-tiles .hc-num { display: none; }
     #home-tiles .hc.w .hc-title, #home-tiles .hc.w .hc-meta { padding-right: 0; }
     .bday-initials {
@@ -85,7 +90,8 @@
     const HOME = ['bucket-list.html', 'direzione.html', 'alimentazione.html', 'allenamento.html', 'meditazione.html',
       'passioni.html', 'armonia-sociale.html', 'salute-mentale.html', 'contributo-al-mondo.html', 'calendario.html', 'salute.html'];
     const byHref = Object.fromEntries(SECTION_GROUPS.flatMap(g => g.items).map(s => [s.href, s]));
-    renderCards(document.getElementById('home-tiles'), HOME.map(href => byHref[href]));
+    const TITOLI = { 'armonia-sociale.html': 'Armonia Sociale', 'salute-mentale.html': 'Salute Mentale' };   // nomi sulla Home
+    renderCards(document.getElementById('home-tiles'), HOME.map(href => ({ ...byHref[href], title: TITOLI[href] || byHref[href].title })));
 
     /* ── Utente: compleanni in arrivo ── */
     waitForUser().then(async () => {
