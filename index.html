@@ -15,41 +15,8 @@
   <link rel="stylesheet" href="styles/tokens.css"/>
   <link rel="stylesheet" href="styles/zen.css"/>
   <style>
-    /* Stili specifici della Home */
-    .greeting { padding-top: var(--space-2); }
-    .greeting .zen-h1 { margin-top: var(--space-1); }
-
-    /* Meteo e pensiero del giorno: due quadrati affiancati, alti come due righe del mosaico */
-    .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); height: calc(200px + var(--space-3)); }
-    .duo > .card { min-width: 0; padding: var(--space-4); display: flex; flex-direction: column; }
-    .weather { height: 100%; display: flex; flex-direction: column; gap: 6px; }
-    .weather .dot-icon { width: 40px; height: 40px; border-radius: 13px; flex-shrink: 0; }
-    .weather .dot-icon .icon { width: 22px; height: 22px; }
-    .wx-now { display: flex; align-items: center; gap: var(--space-2); }
-    .weather-temp { font-size: var(--fs-xl); font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .weather-temp small { font-size: var(--fs-sm); color: var(--muted); font-weight: 500; }
-    .weather-desc { font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .weather-meta { margin-top: auto; display: flex; justify-content: space-between; gap: var(--space-2); font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .weather-meta strong { color: var(--text); font-weight: 600; }
-    .uv-low { color: var(--success) !important; } .uv-medium { color: var(--warning) !important; } .uv-high { color: var(--danger) !important; }
-    .weather-card { padding-bottom: var(--space-3) !important; overflow: hidden; }
-    .wx-track { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
-    .wx-track::-webkit-scrollbar { display: none; }
-    .wx-slide { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; min-width: 0; }
-    .wx-city { font-size: var(--fs-xs); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
-    .wx-foot { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: var(--space-2); }
-    .wx-dots { display: flex; justify-content: center; gap: 6px; }
-    .wx-edit { justify-self: end; background: none; border: 0; padding: 4px 2px; font-size: var(--fs-xs); font-weight: 600; color: var(--geco-blue); cursor: pointer; }
-    .wx-empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); text-align: center; color: var(--muted); font-size: var(--fs-sm); }
-    .wc-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); }
-    .wc-row + .wc-row { border-top: .5px solid var(--border); }
-    .wc-row .grow { flex: 1; min-width: 0; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: 0; }
-    .wx-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--border); transition: background-color .2s, transform .2s; }
-    .wx-dots i.on { background: var(--geco-blue); transform: scale(1.25); }
-
-    .quote-card { border-left: 2px solid var(--sakura); border-radius: 4px var(--radius-lg) var(--radius-lg) 4px; overflow: hidden; }
-    .quote-card .zen-quote { margin-top: var(--space-2); font-size: .9375rem; line-height: 1.5; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 6; line-clamp: 6; -webkit-box-orient: vertical; }
-
+    /* Home: solo il mosaico delle sezioni e il footer */
+    .home-tiles { padding-top: var(--space-2); }
     .bday-initials {
       width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
       background: var(--sakura-soft); color: var(--bark); font-weight: 600; font-size: var(--fs-sm); flex-shrink: 0;
@@ -79,239 +46,45 @@
     @keyframes party-pop { 0% { transform: scale(.2) rotate(-20deg); } 60% { transform: scale(1.15) rotate(6deg); } 100% { transform: scale(1); } }
     @keyframes party-fall { to { transform: translate(var(--x), 105vh) rotate(var(--r)); } }
 
-    .closing { text-align: center; color: var(--muted); padding: var(--space-4) var(--space-2) 0; }
-    .closing .zen-quote { font-size: var(--fs-md); }
-    .closing .site { margin-top: var(--space-5); font-size: var(--fs-xs); letter-spacing: .12em; text-transform: uppercase; }
+    .closing { text-align: center; color: var(--muted); padding: var(--space-5) var(--space-2) 0; }
+    .closing .site { font-size: var(--fs-xs); letter-spacing: .12em; text-transform: uppercase; }
   </style>
 </head>
-<body class="zen zen-native" data-title="Il Geco Zen" data-subtitle="La via di mezzo per la prosperità" data-tab="home">
+<body class="zen zen-native" data-title="Il Geco Zen" data-tab="home">
   <script type="module" src="js/core/auth-guard.js"></script>
   <script type="module" src="js/ui/shell.js"></script>
 
   <main class="zen-main">
-    <!-- Saluto -->
-    <section class="greeting">
-      <div class="zen-eyebrow" id="today"></div>
-      <h2 class="zen-h1" id="hello">Ciao</h2>
-    </section>
-
-    <!-- Meteo (si scorre di lato tra le città) e pensiero del giorno, affiancati -->
-    <div class="duo">
-      <section class="card weather-card" aria-label="Meteo">
-        <div class="wx-track" id="wx-track"></div>
-        <div class="wx-foot"><span></span><div class="wx-dots" id="wx-dots" aria-hidden="true"></div><button type="button" class="wx-edit" id="wx-edit">Città</button></div>
-      </section>
-      <section class="card quote-card" aria-label="Pensiero del giorno">
-        <div class="zen-eyebrow">Pensiero del giorno</div>
-        <p class="zen-quote" id="daily-quote-text">…</p>
-      </section>
-    </div>
-
     <section class="zen-section" id="birthday-widget" hidden aria-label="Compleanni in arrivo">
       <div class="zen-eyebrow">Compleanni in arrivo</div>
       <div class="list" id="birthday-list"></div>
     </section>
 
     <!-- Sezioni -->
-    <section class="zen-section" aria-label="Sezioni">
-      <div class="zen-eyebrow">Il tuo spazio</div>
+    <section class="home-tiles" aria-label="Sezioni">
       <nav id="home-tiles" aria-label="Sezioni"></nav>
     </section>
 
     <footer class="closing">
-      <p class="zen-quote">"Alla fine sei un 1 o uno 0, vuoi agire o no? Si lo sai ci sono tanti grigi, ma tu quando arrivi al nocciolo sei un 1 oppure uno 0? fai qualcosa o non la fai? dici no o dici si? Questo è il tuo day one oppure questo è one day?<br><br>Io sono sia lo 0 che l'1, io sono l'universo"</p>
       <div class="site"><a href="https://www.ilgecozen.it" target="_blank" rel="noopener">www.ilgecozen.it</a> · Il Geco Zen</div>
     </footer>
   </main>
 
   <script type="module">
-    /* Home: saluto e data, pensiero del giorno, schede delle sezioni, meteo delle città scelte
-       (Open-Meteo, senza chiave; città in direction/meteo), e compleanni. */
-    import { icon } from './js/ui/icons.js';
+    /* Home: mosaico delle sezioni e compleanni in arrivo. */
     import { SECTION_GROUPS } from './js/ui/sections.js';
     import { renderCards } from './js/ui/cards.js';
-    import { getDailyQuote } from './js/data/quotes.js';
-    import { getBirthdayContacts, db, auth } from './js/core/db.js';
-    import { doc, getDoc, setDoc } from './js/core/firestore.js';
-    import { createSheet } from './js/ui/dialog.js';
+    import { getBirthdayContacts } from './js/core/db.js';
     import { waitForUser } from './js/core/auth-guard.js';
     import { escapeHtml } from './js/core/dom.js';
 
-    /* ── Saluto e data ── */
-    const now = new Date();
-    document.getElementById('today').textContent =
-      now.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
-    const h = now.getHours();
-    const saluto = h < 5 ? 'Buonanotte' : h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';
-    document.getElementById('hello').textContent = saluto;
-
-    /* ── Pensiero del giorno ── */
-    document.getElementById('daily-quote-text').textContent = getDailyQuote();
-
-    /* ── Sezioni della Home: grandi schede numerate (stile "La mia storia") ── */
     const HOME = ['bucket-list.html', 'direzione.html', 'alimentazione.html', 'allenamento.html', 'meditazione.html',
       'passioni.html', 'armonia-sociale.html', 'salute-mentale.html', 'contributo-al-mondo.html', 'calendario.html', 'salute.html'];
     const byHref = Object.fromEntries(SECTION_GROUPS.flatMap(g => g.items).map(s => [s.href, s]));
     renderCards(document.getElementById('home-tiles'), HOME.map(href => byHref[href]));
 
-    /* ── Meteo (Open-Meteo, nessuna chiave richiesta) ── */
-    /** Codice meteo WMO → [icona, descrizione] */
-    function weatherInfo(code) {
-      if (code === 0) return ['sun', 'Sereno'];
-      if (code === 1) return ['cloudSun', 'Prevalentemente sereno'];
-      if (code === 2) return ['cloudSun', 'Parzialmente nuvoloso'];
-      if (code === 3) return ['cloud', 'Nuvoloso'];
-      if (code === 45 || code === 48) return ['fog', 'Nebbia'];
-      if (code >= 51 && code <= 57) return ['rain', 'Pioviggine'];
-      if (code >= 61 && code <= 67) return ['rain', code >= 65 ? 'Pioggia intensa' : 'Pioggia'];
-      if (code >= 71 && code <= 77) return ['snow', 'Neve'];
-      if (code >= 80 && code <= 82) return ['rain', 'Rovesci'];
-      if (code === 85 || code === 86) return ['snow', 'Rovesci di neve'];
-      if (code >= 95) return ['storm', 'Temporale'];
-      return ['cloud', 'Nuvoloso'];
-    }
-
-    /* Meteo personale: ognuno sceglie le sue città (salvate nell'account), si scorre di lato tra una e l'altra. */
-    const track = document.getElementById('wx-track'), dots = document.getElementById('wx-dots');
-    let cities = [];                 // [{ name, lat, lon }]
-    let idx = 0;
-    const cache = {};                // meteo già scaricato, per non rifarlo a ogni ridisegno
-    const cityKey = c => `${c.lat.toFixed(2)},${c.lon.toFixed(2)}`;
-    const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* ok */ } } };
-    const meteoDoc = () => doc(db, 'users', auth.currentUser.uid, 'direction', 'meteo');
-
-    function drawWeather() {
-      if (!cities.length) {
-        track.innerHTML = `<div class="wx-slide"><div class="wx-empty"><span>Scegli le città di cui vuoi il meteo.</span><button type="button" class="btn sm accent" data-wx-add>Aggiungi una città</button></div></div>`;
-        dots.innerHTML = '';
-        return;
-      }
-      track.innerHTML = cities.map((c, i) => `
-        <div class="wx-slide" data-i="${i}" role="group" aria-label="${escapeHtml(c.name)}">
-          <div class="weather">
-            <div class="wx-city">${escapeHtml(c.name)}</div>
-            <div class="wx-now">
-              <span class="dot-icon" data-f="icon" role="img" aria-label="Meteo"></span>
-              <div class="weather-temp"><span data-f="max">--</span>° <small>/ <span data-f="min">--</span>°</small></div>
-            </div>
-            <div class="weather-desc" data-f="desc"></div>
-            <div class="weather-meta">
-              <span>UV <strong data-f="uv">--</strong></span>
-              <span>Umid. <strong data-f="hum">--</strong>%</span>
-            </div>
-          </div>
-        </div>`).join('');
-      dots.innerHTML = cities.length > 1 ? cities.map(() => '<i></i>').join('') : '';
-      idx = Math.min(idx, cities.length - 1);
-      setDot(idx);
-      track.scrollLeft = idx * track.clientWidth;
-      cities.forEach((c, i) => loadWeather(c, i));
-    }
-    const setDot = i => [...dots.children].forEach((d, j) => d.classList.toggle('on', j === i));
-    track.addEventListener('scroll', () => {
-      const i = Math.round(track.scrollLeft / (track.clientWidth || 1));
-      if (i === idx || i < 0 || i >= cities.length) return;
-      idx = i; setDot(i);
-      ls.set('zen_weather_city', cities[i].name);
-    }, { passive: true });
-
-    function fillWeather(slide, d) {
-      const f = n => slide.querySelector(`[data-f="${n}"]`);
-      if (!d) { f('icon').innerHTML = icon('cloud'); f('desc').textContent = 'Dati non disponibili'; return; }
-      const [ic, label] = weatherInfo(d.current?.weather_code ?? d.daily.weather_code[0]);
-      const uv = Math.round(d.daily.uv_index_max[0]);
-      f('icon').innerHTML = icon(ic);
-      f('icon').setAttribute('aria-label', label);
-      f('desc').textContent = label;
-      f('max').textContent = Math.round(d.daily.temperature_2m_max[0]);
-      f('min').textContent = Math.round(d.daily.temperature_2m_min[0]);
-      f('hum').textContent = Math.round(d.current?.relative_humidity_2m ?? 0);
-      f('uv').textContent = uv;
-      f('uv').className = uv <= 2 ? 'uv-low' : uv <= 5 ? 'uv-medium' : 'uv-high';
-    }
-    async function loadWeather(c, i) {
-      const slide = track.querySelector(`[data-i="${i}"]`), k = cityKey(c);
-      if (!slide) return;
-      if (cache[k]) return fillWeather(slide, cache[k]);
-      try {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}` +
-          '&daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max' +
-          '&current=temperature_2m,weather_code,relative_humidity_2m&timezone=auto&forecast_days=1';
-        cache[k] = await (await fetch(url)).json();
-        fillWeather(track.querySelector(`[data-i="${i}"]`) || slide, cache[k]);
-      } catch { fillWeather(slide, null); }
-    }
-
-    async function saveCities() {
-      ls.set('zen_weather_cities', JSON.stringify(cities));
-      try { await setDoc(meteoDoc(), { cities }); } catch (e) { console.error('meteo', e); }
-    }
-
-    /* ── Scelta delle città ── */
-    const wcSheet = createSheet({ title: 'Le tue città', body: `
-      <div class="stack">
-        <div class="list" id="wc-list"></div>
-        <input class="input" id="wc-q" type="search" placeholder="Cerca una città" autocomplete="off" aria-label="Cerca una città"/>
-        <div class="list" id="wc-res" hidden></div>
-        <p class="s" id="wc-msg"></p>
-      </div>` });
-    function drawCityList() {
-      wcSheet.$('#wc-list').hidden = !cities.length;
-      wcSheet.$('#wc-list').innerHTML = cities.map((c, i) => `<div class="wc-row"><span class="grow">${escapeHtml(c.name)}</span><button type="button" class="btn sm" data-rm="${i}">Togli</button></div>`).join('');
-    }
-    let found = [], searchT = 0;
-    wcSheet.$('#wc-q').addEventListener('input', e => {
-      clearTimeout(searchT);
-      const q = e.target.value.trim();
-      const res = wcSheet.$('#wc-res'), msg = wcSheet.$('#wc-msg');
-      if (q.length < 2) { res.hidden = true; msg.textContent = ''; return; }
-      searchT = setTimeout(async () => {
-        try {
-          const r = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=it&format=json`)).json();
-          found = (r.results || []).map(x => ({ name: [x.name, x.admin1 && x.admin1 !== x.name ? x.admin1 : '', x.country_code || ''].filter(Boolean).join(', '), lat: x.latitude, lon: x.longitude }));
-          res.hidden = !found.length;
-          res.innerHTML = found.map((c, i) => `<button type="button" class="list-row" data-add="${i}"><span class="grow">${escapeHtml(c.name)}</span></button>`).join('');
-          msg.textContent = found.length ? '' : 'Nessuna città trovata.';
-        } catch { msg.textContent = 'Ricerca non disponibile ora.'; }
-      }, 350);
-    });
-    wcSheet.el.addEventListener('click', async e => {
-      const add = e.target.closest('[data-add]'), rm = e.target.closest('[data-rm]');
-      if (add) {
-        const c = found[+add.dataset.add];
-        if (!cities.some(x => cityKey(x) === cityKey(c))) cities.push({ name: c.name.split(',')[0], lat: c.lat, lon: c.lon });
-        if (cities.length > 8) cities.length = 8;
-        wcSheet.$('#wc-q').value = ''; wcSheet.$('#wc-res').hidden = true;
-        idx = cities.length - 1; drawCityList(); drawWeather(); await saveCities();
-      } else if (rm) {
-        cities.splice(+rm.dataset.rm, 1);
-        idx = 0; drawCityList(); drawWeather(); await saveCities();
-      }
-    });
-    const openCities = () => { drawCityList(); wcSheet.open(); };
-    document.getElementById('wx-edit').addEventListener('click', openCities);
-    track.addEventListener('click', e => { if (e.target.closest('[data-wx-add]')) openCities(); });
-
-    /* Le città si leggono solo dopo il login: sono dell'account, non del dispositivo. */
+    /* ── Utente: compleanni in arrivo ── */
     waitForUser().then(async () => {
-      try { cities = JSON.parse(ls.get('zen_weather_cities') || '[]'); } catch { cities = []; }
-      const last = ls.get('zen_weather_city');
-      idx = Math.max(0, cities.findIndex(c => c.name === last));
-      drawWeather();
-      try {
-        const snap = await getDoc(meteoDoc());
-        if (snap.exists() && Array.isArray(snap.data().cities)) {
-          const remote = snap.data().cities.filter(c => c && c.name && isFinite(c.lat) && isFinite(c.lon));
-          if (JSON.stringify(remote) !== JSON.stringify(cities)) { cities = remote; ls.set('zen_weather_cities', JSON.stringify(cities)); drawWeather(); }
-        }
-      } catch (e) { console.error('meteo', e); }
-    });
-
-    /* ── Utente: saluto con il nome e compleanni ── */
-    waitForUser().then(async user => {
-      const first = (user.displayName || '').split(' ')[0];
-      if (first) document.getElementById('hello').textContent = `${saluto}, ${first}`;
-
       const contacts = await getBirthdayContacts(2);
       if (!contacts.length) return;
       document.getElementById('birthday-widget').hidden = false;
