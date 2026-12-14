@@ -1,17 +1,15 @@
 /**
- * main.js — pagina Alimentazione: cinque schede (Dieta, Ricette, Spesa, Alimenti, Studio).
- * Dieta ha in fondo i Risultati (risultati.js). Studio ha un selettore interno Studio / Appunti:
- * sono le due schede del motore comune js/libro/studio.js (progressi in direction/studio_alimentazione,
- * audiolibro in audio/alimentazione/). Il + della barra in basso esegue l'azione della scheda aperta
- * e il menu dei tre puntini offre ciò che serve a quella scheda. Le schede passano tutte da
- * st.tocca / st.scheda, e mostra() sistema i pannelli di questa pagina.
+ * main.js — pagina Diet (ex Alimentazione): sei schede (Diet, Recipes, Spesa, Alimenti, Studio, Appunti).
+ * Studio e Appunti (l'ebook a capitoli con l'audiolibro) sono le due schede del motore comune js/libro/studio.js
+ * (progressi in direction/studio_alimentazione, audio in audio/alimentazione/), come in Workout e Connection.
+ * Il + della barra in basso esegue l'azione della scheda aperta e il menu dei tre puntini offre ciò che serve
+ * a quella scheda. Le schede passano tutte da st.tocca / st.scheda, e mostra() sistema i pannelli di questa pagina.
  */
 import { waitForUser } from '../../core/auth-guard.js';
 import { createSheet } from '../../ui/dialog.js';
 import { startSync } from './state.js';
 import { loadFoods } from './foods.js';
 import * as dieta from './dieta.js';
-import * as risultati from './risultati.js';
 import * as ricette from './ricette.js';
 import * as spesa from './spesa.js';
 import * as alimenti from './alimenti.js';
@@ -21,10 +19,9 @@ import * as libro from './studio-appunti.js';
 import * as percorso from './studio-lezioni.js';
 
 const TABS = { dieta, ricette, spesa, alimenti };
-const LIBRO = ['studio', 'appunti'];                            // schede del motore comune, sotto il pulsante Studio
-const LEGACY = { oggi: 'risultati', settimana: 'dieta' };      // vecchi indirizzi
+const LIBRO = ['studio', 'appunti'];                            // schede del motore comune
+const LEGACY = { oggi: 'dieta', settimana: 'dieta', risultati: 'dieta' };   // vecchi indirizzi
 let current = 'dieta';
-let ultimoLibro = 'studio';                                     // cosa riapre il pulsante Studio
 
 /** Voci del menu dei tre puntini, per scheda. */
 const MENU = {
@@ -45,40 +42,27 @@ st = montaStudio({
 /** Chiamata dal motore a ogni cambio di scheda (anche Studio e Appunti). */
 function showTab(name) {
   current = name;
-  const lib = LIBRO.includes(name);
-  if (lib) ultimoLibro = name;
-  const btn = lib ? 'studio' : name;
-  document.querySelectorAll('[data-tab-btn]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tabBtn === btn)));
+  document.querySelectorAll('[data-tab-btn]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tabBtn === name)));
   document.querySelectorAll('.tab-panel').forEach(p => { p.hidden = p.id !== 'tab-' + name; });
-  $('lb-switch').hidden = !lib;
-  document.querySelectorAll('[data-lb]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lb === name)));
   TABS[name]?.onShow?.();                      // ridisegna se i dati sono cambiati mentre era nascosta
-  if (name === 'dieta') risultati.onShow();
   const more = $('alim-more');
   if (more) more.hidden = !MENU[name]?.length;
   // con una lezione (Studio) o una pagina (Appunti) aperta l'indirizzo lo gestisce il motore
   const h = location.hash.slice(1);
   const delMotore = st && ((name === 'studio' && st.haLezione(h)) || (name === 'appunti' && st.haPagina(h)));
   if (!delMotore) history.replaceState(LIBRO.includes(name) ? history.state : null, '', '#' + name);
-  document.querySelector(`[data-tab-btn="${btn}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  document.querySelector(`[data-tab-btn="${name}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 document.querySelector('.page-tabs').addEventListener('click', e => {
   const b = e.target.closest('[data-tab-btn]');
-  if (!b) return;
-  const name = b.dataset.tabBtn;
-  // Studio riapre l'ultima vista scelta (Studio o Appunti); un secondo tocco torna all'indice
-  st.tocca(name === 'studio' ? (LIBRO.includes(current) ? current : ultimoLibro) : name);
-});
-$('lb-switch').addEventListener('click', e => {
-  const b = e.target.closest('[data-lb]');
-  if (b) st.tocca(b.dataset.lb);
+  if (b) st.tocca(b.dataset.tabBtn);           // un secondo tocco su Studio o Appunti torna all'indice
 });
 
 // Il + della barra in basso esegue l'azione della scheda attiva
 document.getElementById('alim-add').addEventListener('click', () => TABS[current]?.addAction());
 
 // Menu ⋯
-const menu = createSheet({ title: 'Alimentazione', body: '<div class="list" id="am-list"></div>' });
+const menu = createSheet({ title: 'Diet', body: '<div class="list" id="am-list"></div>' });
 let items = [];
 menu.$('#am-list').addEventListener('click', e => {
   const b = e.target.closest('[data-i]');
@@ -96,10 +80,7 @@ document.getElementById('alim-more')?.addEventListener('click', () => {
 {
   let start = st.inizio || location.hash.slice(1) || 'dieta';
   start = LEGACY[start] || start;
-  // i vecchi link a #risultati aprono Dieta e scendono ai risultati
-  const aRisultati = start === 'risultati';
   st.scheda(TABS[start] || LIBRO.includes(start) ? start : 'dieta');
-  if (aRisultati) requestAnimationFrame(() => $('dieta-risultati').scrollIntoView({ block: 'start' }));
 }
 loadFoods();
 waitForUser().then(() => {

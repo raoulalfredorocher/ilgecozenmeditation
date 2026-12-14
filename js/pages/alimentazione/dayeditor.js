@@ -185,7 +185,7 @@ function drawPicker() {
       <div class="grow">${inMeal.length ? `<div class="s"><b>${inMeal.length}</b> ${inMeal.length === 1 ? 'alimento' : 'alimenti'} nel pasto · ${kc(mt.kcal)} kcal</div><div class="pk-in">${esc(inMeal.map(i => (i.g ? `${i.name} ${i.g} g` : i.name)).join(' · '))}</div>` : '<div class="s">Aggiungi quanti alimenti vuoi: la ricerca resta aperta.</div>'}</div>
       <button type="button" class="text-btn" data-done style="font-weight:600">Fatto</button>
     </div>
-    <div class="segmented" role="group" style="margin-top:var(--space-3)"><button type="button" data-tab="foods" aria-pressed="${pk.tab === 'foods'}">Alimenti</button><button type="button" data-tab="recipes" aria-pressed="${pk.tab === 'recipes'}">Ricette</button></div>
+    <div class="segmented" role="group" style="margin-top:var(--space-3)"><button type="button" data-tab="foods" aria-pressed="${pk.tab === 'foods'}">Alimenti</button><button type="button" data-tab="recipes" aria-pressed="${pk.tab === 'recipes'}">Recipes</button></div>
     <input class="input" id="pk-q" type="search" placeholder="Cerca" autocomplete="off" value="${esc(pk.q)}" style="margin-top:var(--space-3)"/>
     <div class="list" id="pk-list" style="margin-top:var(--space-3);max-height:46dvh;overflow-y:auto">
       ${foods.map((f, i) => `<button type="button" class="list-row" data-food="${i}"><span class="grow">${galIcon(f)}${esc(f.n)}</span><span class="s">${f.k} kcal</span></button>`).join('')}

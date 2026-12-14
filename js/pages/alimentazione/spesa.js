@@ -61,7 +61,7 @@ function render() {
         <span class="sp-logo">${s.img ? `<img src="${esc(safeUrl(s.img))}" alt="" loading="lazy"/>` : `<b>${esc((s.name || '?')[0].toUpperCase())}</b>`}</span>
         <span class="sp-sname">${esc(s.name)}</span>
         ${s.loyaltyCard ? '<span class="s">carta fedeltà</span>' : ''}
-      </button>`).join('')}</div>`
+      </button>`).join('')}</div>${stores.some(s => s.loyaltyCard) ? '<p class="sp-hint">Tieni premuto un negozio per 3 secondi per vedere la carta fedeltà.</p>' : ''}`
       : '<div class="empty">Nessun negozio. Tocca + per aggiungerne uno.</div>';
     return;
   }
@@ -112,8 +112,29 @@ root.addEventListener('input', e => {
   if (body) body.innerHTML = bodyHtml();               // solo l'elenco: la barra di ricerca resta dov'è
   const cats = root.querySelector('.sp-cats'); if (cats) cats.hidden = !!q.trim();   // mentre cerchi, i filtri per categoria stanno da parte
 });
+// Pressione lunga (3 s) su un negozio: si apre la sua carta fedeltà senza entrare nella lista
+let lpTimer = null, lpDone = false, lpX = 0, lpY = 0;
+const lpStop = () => { clearTimeout(lpTimer); lpTimer = null; root.querySelector('.sp-store.hold')?.classList.remove('hold'); };
+root.addEventListener('pointerdown', e => {
+  const b = e.target.closest('[data-store]');
+  lpDone = false;
+  if (!b || store) return;
+  lpX = e.clientX; lpY = e.clientY;
+  b.classList.add('hold');
+  lpTimer = setTimeout(() => {
+    lpStop(); lpDone = true;
+    navigator.vibrate?.(30);
+    store = stores.find(s => s._docId === b.dataset.store); peek = true;
+    openLoyalty();
+  }, 3000);
+});
+root.addEventListener('pointermove', e => { if (lpTimer && Math.hypot(e.clientX - lpX, e.clientY - lpY) > 10) lpStop(); });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => root.addEventListener(ev, lpStop));
+root.addEventListener('contextmenu', e => { if (e.target.closest('[data-store]')) e.preventDefault(); });
+
 root.addEventListener('click', async e => {
   const t = e.target;
+  if (lpDone) { lpDone = false; if (t.closest('[data-store]')) return; }
   const st = t.closest('[data-store]');
   if (st) return openStore(stores.find(s => s._docId === st.dataset.store));
   if (t.closest('[data-back]')) return closeStore();
@@ -325,7 +346,8 @@ storeMenu.$('#sm-del').addEventListener('click', async e => {
 storeMenu.el.addEventListener('click', e => { if (e.target === storeMenu.el) { storeDelArmed = false; storeMenu.$('#sm-del span').textContent = 'Elimina negozio'; } });
 
 // ─── Carta fedeltà ───────────────────────────────────────────────────────
-const loyalty = createSheet({ title: 'Carta fedeltà', body: `
+let peek = false;                                   // carta aperta con la pressione lunga dall'elenco dei negozi
+const loyalty = createSheet({ onClose: () => { if (peek) { peek = false; store = null; } }, title: 'Carta fedeltà', body: `
   <div class="stack"><div id="ly-view"></div>
     <input type="file" id="ly-input" accept="image/*" hidden/>
     <button class="btn accent block" type="button" id="ly-upload">Carica foto della carta</button>

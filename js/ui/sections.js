@@ -9,7 +9,7 @@ export const SECTION_GROUPS = [
     { href: 'direzione.html', desc: 'Valori, missione, aree di vita e goals.', title: 'Direction', sub: 'valori · goals', icon: 'pyramid', tone: 'sky' },
   ]},
   { title: 'Corpo', items: [
-    { href: 'alimentazione.html', desc: 'Dieta, ricette e diario.', title: 'Alimentazione', sub: 'dieta · ricette', icon: 'salad', tone: 'leaf' },
+    { href: 'alimentazione.html', desc: 'Dieta, ricette e diario.', title: 'Diet', sub: 'dieta · ricette', icon: 'salad', tone: 'leaf' },
     { href: 'allenamento.html', desc: 'Schede e sessioni di ogni giorno.', title: 'Workout', sub: 'schede · sessioni', icon: 'dumbbell', tone: 'sky' },
     { href: 'calendario.html', desc: 'Tutto, giorno per giorno, e i grafici nel tempo.', title: 'Calendario', sub: 'grafici · record', icon: 'calendar', tone: 'leaf' },
     { href: 'salute.html', desc: 'Pressione, glicemia ed esami nel tempo.', title: 'Salute', sub: 'misure · esami', icon: 'heart', tone: 'sakura' },

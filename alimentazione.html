@@ -10,22 +10,20 @@
   <link rel="manifest" href="manifest.json"/>
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png"/>
   <link rel="icon" type="image/png" href="assets/icons/favicon-48.png"/>
-  <title>Il Geco Zen — Alimentazione</title>
+  <title>Il Geco Zen — Diet</title>
   <script src="js/ui/theme-boot.js"></script>
   <link rel="stylesheet" href="styles/tokens.css"/>
   <link rel="stylesheet" href="styles/zen.css"/>
   <link rel="stylesheet" href="styles/editor-giorno.css"/>
   <link rel="stylesheet" href="styles/libro.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&display=swap"/>
   <style>
     .tab-panel { display: flex; flex-direction: column; gap: var(--space-5); }
     .tab-panel[hidden] { display: none; }
     /* Dieta: il piano e, in fondo, i risultati (ex scheda Risultati) */
-    .tab-part { display: flex; flex-direction: column; gap: var(--space-5); }
-    #dieta-risultati { scroll-margin-top: var(--space-6); }
-    .rs-title { margin-top: var(--space-4); }
     /* Studio: selettore interno Studio / Appunti, a tutta larghezza */
-    .lb-switch[hidden] { display: none; }
-    .lb-switch > button { flex: 1; }
     /* cinque schede: se non ci stanno, la barra scorre di lato invece di stringere le parole */
     .page-tabs .segmented { overflow-x: auto; scrollbar-width: none; }
     .page-tabs .segmented::-webkit-scrollbar { display: none; }
@@ -38,7 +36,6 @@
     .text-btn:active { opacity: .6; }
     .text-btn.danger { color: var(--danger); }
     .empty-line { font-size: var(--fs-sm); color: var(--muted); font-style: italic; padding: var(--space-2) 0; line-height: 1.6; }
-    .chips-wrap { display: flex; flex-wrap: wrap; gap: var(--space-2); }
     .pill { height: 36px; padding: 0 var(--space-4); border-radius: 999px; cursor: pointer; background: var(--surface); border: 0; color: var(--text); font-size: var(--fs-sm); display: inline-flex; align-items: center; transition: background-color .2s, color .2s; }
     .pill:active { transform: scale(.96); }
     .pill[aria-pressed="true"] { background: var(--text); color: var(--bg); }
@@ -50,87 +47,7 @@
     .note-box { border: 1px solid var(--border); background: var(--card); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); }
     .zen .note-box textarea { width: 100%; border: 0 !important; background: none !important; outline: none; resize: none; min-height: 0; padding: 0; border-radius: 0; font: 400 var(--fs-md)/1.6 var(--font); color: var(--text); display: block; }
 
-    .diet-pill { align-self: flex-start; background: var(--text); color: var(--bg); border: 0; border-radius: 999px; padding: 8px 16px; font-size: var(--fs-md); font-weight: 500; cursor: pointer; letter-spacing: -.01em; }
-    .wk { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-2); align-items: end; background: var(--card); border: .5px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-4) var(--space-3) var(--space-3); box-shadow: var(--shadow-sm); }
-    .wk-col { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; cursor: pointer; padding: 0; color: inherit; justify-content: flex-end; }
-    .wk-bar { display: flex; flex-direction: column; width: 100%; max-width: 30px; border-radius: 6px; overflow: hidden; transition: outline-color .2s; outline: 2px solid transparent; outline-offset: 2px; }
-    .wk-bar i { display: block; }
-    .wk-bar i.empty { flex: 1; background: var(--border); }
-    .wk-col.sel .wk-bar { outline-color: var(--text); }
-    .wk-d { font-size: var(--fs-sm); color: var(--muted); font-weight: 500; }
-    .wk-d.today { color: var(--geco-blue); }
-    .wk-col.sel .wk-d { color: var(--text); }
-    .wk-k { font-size: .625rem; letter-spacing: -.02em; color: var(--muted); font-variant-numeric: tabular-nums; }
-    .dt-day { background: var(--card); border: .5px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-4) var(--space-5); box-shadow: var(--shadow-sm); }
-    .dt-dayhead { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); margin-bottom: var(--space-2); }
-    .dt-dayname { font: 600 1.375rem/1.2 var(--font-serif); letter-spacing: -.015em; }
-    .dt-meal { padding: var(--space-3) 0; border-top: .5px solid var(--border); }
-    .dt-meal .row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
-    .dt-slot { font-weight: 600; font-size: var(--fs-md); }
-    .dt-desc { font-size: var(--fs-sm); color: var(--muted); line-height: 1.5; margin-top: 2px; }
-    .dt-supp { font-size: var(--fs-xs); color: var(--muted); font-style: italic; margin-top: var(--space-3); }
 
-    .rs-card { background: var(--card); border: .5px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-4) var(--space-5) var(--space-5); box-shadow: var(--shadow-sm); }
-    .rs-card .cap { margin-top: 0; }
-    .rs-banner { background: var(--geco-mist); border-color: transparent; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
-    .rs-head { font-size: 2rem; font-weight: 200; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
-    .rs-head .s { font-size: var(--fs-sm); letter-spacing: 0; font-weight: 400; }
-    .rs-body { margin-top: var(--space-3); }
-    .ch { display: block; width: 100%; height: auto; overflow: visible; }
-    .ch-t { font-size: 10.5px; fill: var(--muted); font-family: var(--font); }
-    .ch-big { font-size: 28px; font-weight: 200; fill: var(--text); font-family: var(--font); letter-spacing: -.02em; }
-    .ch-on { font-size: 11px; fill: #fff; font-weight: 600; font-family: var(--font); }
-    .ch-grid { stroke: var(--border); stroke-width: .5; }
-    .ch-axis { stroke: var(--muted); stroke-width: .8; }
-    .ch-track { fill: var(--border); }
-    .ch-empty { stroke: var(--border); }
-    .rs-line { flex-wrap: wrap; row-gap: 0; }
-    .rs-line .rv { margin-left: 0; flex-basis: 100%; padding-left: 18px; }
-    .rs-note { margin-top: var(--space-3); line-height: 1.55; }
-    .rs-sec { margin: var(--space-4) 0 calc(var(--space-2) * -1); }
-    .rs-story { margin-top: 4px; line-height: 1.5; font-size: var(--fs-sm); color: var(--text); }
-    .rs-link { display: block; text-align: center; font-size: var(--fs-sm); color: var(--geco-blue); text-decoration: none; padding: var(--space-3) 0 var(--space-5); line-height: 1.5; }
-    .adh-dot { cursor: pointer; }
-    .rs-dt-head { font-size: var(--fs-md); line-height: 1.5; margin: var(--space-2) 0; }
-    .rs-dt-level { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: var(--fs-sm); background: var(--surface); }
-    .rs-dt-level.ok { background: color-mix(in srgb, var(--success) 16%, var(--surface)); }
-    .rs-dt-level.mid { background: color-mix(in srgb, var(--warning) 20%, var(--surface)); }
-    .rs-dt-level.big { background: color-mix(in srgb, var(--warning) 34%, var(--surface)); }
-    .rs-dt-row { display: flex; align-items: baseline; gap: var(--space-3); padding: 9px 0; border-top: .5px solid var(--border); font-size: var(--fs-sm); }
-    .rs-dt-row .s { margin-left: auto; }
-    .rs-dt-row b.up { color: var(--text); } .rs-dt-row b.dn { color: var(--muted); }
-    .rs-dt-mac { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
-    .rs-dt-mac > div { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-sm); }
-    .rs-dt-mac i { width: 10px; height: 10px; border-radius: 50%; }
-    .rs-dt-note { font-size: var(--fs-sm); line-height: 1.55; margin: var(--space-2) 0; }
-    .rs-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: var(--space-3); font-size: var(--fs-xs); color: var(--muted); }
-    .rs-legend i { display: inline-block; width: 12px; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: 1px; }
-    .rs-today { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: var(--space-4); align-items: center; }
-    .rs-lines { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
-    .rs-line { display: flex; align-items: baseline; gap: 8px; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .rs-line .rv { margin-left: auto; }
-    .rs-line b { font-weight: 600; }
-    .rs-grams { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); margin-top: var(--space-4); }
-    .rs-grams > div { display: flex; flex-direction: column; gap: 1px; }
-    .rs-grams b { font-weight: 600; font-variant-numeric: tabular-nums; }
-    .rs-grams i, .rs-kpi i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
-    .rs-kpi i[style*="dashed"] { width: 12px; border-radius: 0; vertical-align: 3px; }
-    .rs-kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); margin-top: var(--space-3); }
-    .rs-kpi { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
-    .rs-kpi b { font-size: 2.25rem; font-weight: 200; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
-    .rs-kpi span { font-size: var(--fs-sm); color: var(--muted); }
-    .rs-sum .rs-grams { margin-top: var(--space-3); padding-top: var(--space-3); border-top: .5px solid var(--border); }
-    .rs-calhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
-    .rs-calhead .icon-btn .icon { width: 20px; height: 20px; }
-    .rs-calhead .next .icon { transform: rotate(180deg); }
-    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 6px; text-align: center; }
-    .cal-dow { font-size: .625rem; letter-spacing: .1em; color: var(--muted); padding-bottom: 4px; }
-    .cal-day { position: relative; aspect-ratio: 1; width: 100%; max-width: 44px; margin: 0 auto; border-radius: 50%; border: 0; background: none; font-size: var(--fs-md); color: var(--text); cursor: pointer; font-variant-numeric: tabular-nums; }
-    .cal-day:active { background: var(--surface); }
-    .cal-day.has { background: var(--geco-mist); color: var(--geco-blue); font-weight: 600; }
-    .cal-day.has::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--sakura); }
-    .cal-day.today { box-shadow: inset 0 0 0 1.5px var(--text); }
-    @media (max-width: 360px) { .rs-today { grid-template-columns: 1fr; } .rs-rings { max-width: 168px; margin: 0 auto; } }
 
     .rc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-3); }
     .rc-card { display: flex; flex-direction: column; gap: 4px; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; }
@@ -197,20 +114,6 @@
     .zen-sheet .btn.block { min-height: 48px; }
 
     /* Dieta: azioni del giorno e numeri della settimana */
-    .dt-reg { background: var(--geco-blue); color: #fff; border: 0; border-radius: 999px; padding: 10px 16px; font-size: var(--fs-md); font-weight: 600; cursor: pointer; white-space: nowrap; box-shadow: var(--shadow-sm); }
-    .dt-reg:active { transform: scale(.96); }
-    .dt-reg.done { background: var(--geco-mist); color: var(--geco-blue); box-shadow: none; }
-    .dt-acts { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); }
-    .wn-row { display: grid; grid-template-columns: 3.2rem repeat(4, minmax(0, 1fr)) 4.4rem; gap: 4px; align-items: baseline; width: 100%; background: none; border: 0; border-top: .5px solid var(--border); padding: var(--space-2) var(--space-1); color: inherit; font: inherit; text-align: left; cursor: pointer; }
-    .wn-row.head { border-top: 0; cursor: default; font-size: .6875rem; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; padding-top: 0; }
-    .wn-row.tot, .wn-row.avg { cursor: default; font-weight: 600; }
-    .wn-row.avg { font-weight: 400; color: var(--muted); }
-    .wn-row.sel { background: var(--surface); border-radius: var(--radius-sm, 8px); }
-    .wn-d { font-size: var(--fs-sm); font-weight: 500; }
-    .wn-n { font-size: var(--fs-sm); text-align: right; font-variant-numeric: tabular-nums; }
-    .wn .dl.up { color: var(--warning, #D9A441); font-weight: 600; }
-    .wn .dl.dn { color: var(--geco-blue); font-weight: 600; }
-    .wn-adh { margin-top: var(--space-4); padding-top: var(--space-3); border-top: .5px solid var(--border); }
 
     /* Spesa: filtro per categoria, maniglia di trascinamento */
     .sp-cats { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--space-5)); padding: 0 var(--space-5); }
@@ -228,45 +131,8 @@
     /* ═══ Nuovo design Geco Zen: schede sfumate con barra colorata, numeri grandi, serif ═══ */
     :root { --tn1:#25739E; --tn2:#E48AA3; --tn3:#7FAE82; --tn4:#D9A55B; }
     html[data-theme="dark"] { --tn1:#7FCDE6; --tn2:#F2A9BC; --tn3:#9CC79F; --tn4:#E6BC7C; }
-    .gz { --t: var(--tn1); position: relative; overflow: hidden; border: .5px solid color-mix(in srgb, var(--t) 28%, var(--border)) !important; border-radius: var(--radius-lg) !important;
-      background: linear-gradient(135deg, color-mix(in srgb, var(--t) 18%, var(--card)), color-mix(in srgb, var(--t) 3%, var(--card))) !important; box-shadow: var(--shadow-sm); }
-    .gz::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px; border-radius: 0 4px 4px 0; background: var(--t); }
-    .gz.c2 { --t: var(--tn2); } .gz.c3 { --t: var(--tn3); } .gz.c4 { --t: var(--tn4); }
     .cap { font-family: var(--font-serif); font-style: italic; text-transform: none; letter-spacing: 0; font-size: var(--fs-md); }
-    .cal-title-serif { font-family: var(--font-serif); }
-    .cal-day.has { background: color-mix(in srgb, var(--tn1) 18%, var(--card)); color: var(--text); }
-    .stamp { display: inline-block; transform: rotate(-6deg); padding: 3px 10px; border: 1.5px solid #C2475F; border-radius: 5px; color: #C2475F; font: 700 .95rem/1 var(--font-serif); letter-spacing: .1em; }
-    html[data-theme="dark"] .stamp { color: #F07890; border-color: #F07890; }
-    .bento { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); }
-    .bento .bn { --t: var(--tn1); position: relative; overflow: hidden; min-height: 96px; padding: var(--space-4) var(--space-3) var(--space-3) calc(var(--space-3) + 3px); display: flex; flex-direction: column; justify-content: flex-end;
-      border-radius: var(--radius-lg); border: .5px solid color-mix(in srgb, var(--t) 28%, var(--border)); background: linear-gradient(135deg, color-mix(in srgb, var(--t) 20%, var(--card)), color-mix(in srgb, var(--t) 4%, var(--card))); }
-    .bento .bn::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: var(--t); }
-    .bento .bn:nth-child(2) { --t: var(--tn2); } .bento .bn:nth-child(3) { --t: var(--tn3); }
-    .bento .bn b { font-size: 2.5rem; font-weight: 200; letter-spacing: -.04em; line-height: 1; color: color-mix(in srgb, var(--t) 70%, var(--text)); font-variant-numeric: tabular-nums; }
-    .bento .bn span { font-family: var(--font-serif); font-style: italic; font-size: var(--fs-xs); color: var(--muted); }
 
-    .diet-pill { font-family: var(--font-serif); }
-    .wk { border-radius: var(--radius-lg); background: linear-gradient(135deg, color-mix(in srgb, var(--tn1) 10%, var(--card)), var(--card)); }
-    .dt-day { --t: var(--tn1); position: relative; overflow: hidden; border-color: color-mix(in srgb, var(--t) 28%, var(--border)); padding-left: calc(var(--space-5) + 4px);
-      background: linear-gradient(135deg, color-mix(in srgb, var(--t) 14%, var(--card)), color-mix(in srgb, var(--t) 2%, var(--card))); }
-    .dt-day::before { content: ''; position: absolute; left: 0; top: 18px; bottom: 18px; width: 4px; border-radius: 0 4px 4px 0; background: var(--t); }
-    .dt-dayname { font-weight: 500; font-size: 1.625rem; }
-    .dt-meal { --t: var(--tn2); position: relative; margin-top: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-3) calc(var(--space-4) + 3px); border: .5px solid color-mix(in srgb, var(--t) 26%, var(--border)); border-radius: var(--radius-md);
-      background: linear-gradient(135deg, color-mix(in srgb, var(--t) 16%, var(--card)), color-mix(in srgb, var(--t) 3%, var(--card))); overflow: hidden; }
-    .dt-meal::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--t); }
-    .dt-day .dt-meal:nth-of-type(4n+2) { --t: var(--tn3); } .dt-day .dt-meal:nth-of-type(4n+3) { --t: var(--tn4); } .dt-day .dt-meal:nth-of-type(4n+4) { --t: var(--tn1); }
-    .dt-slot { font: 500 var(--fs-lg) var(--font-serif); }
-    .dt-meal .row .s { font-size: 1.5rem; font-weight: 200; letter-spacing: -.03em; color: color-mix(in srgb, var(--t) 70%, var(--text)); }
-    .dt-desc { font-family: var(--font-serif); font-style: italic; }
-    .dt-reg { background: var(--tn1); }
-    .dt-reg.done { background: color-mix(in srgb, var(--tn3) 22%, var(--card)); color: color-mix(in srgb, var(--tn3) 70%, var(--text)); }
-    .rs-card { --t: var(--tn1); position: relative; overflow: hidden; padding-left: calc(var(--space-5) + 4px); border-color: color-mix(in srgb, var(--t) 28%, var(--border));
-      background: linear-gradient(135deg, color-mix(in srgb, var(--t) 14%, var(--card)), color-mix(in srgb, var(--t) 2%, var(--card))); }
-    .rs-card::before { content: ''; position: absolute; left: 0; top: 18px; bottom: 18px; width: 4px; border-radius: 0 4px 4px 0; background: var(--t); }
-    #dieta-risultati .rs-card:nth-of-type(4n+2) { --t: var(--tn2); } #dieta-risultati .rs-card:nth-of-type(4n+3) { --t: var(--tn3); } #dieta-risultati .rs-card:nth-of-type(4n+4) { --t: var(--tn4); }
-    .rs-banner { background: linear-gradient(135deg, color-mix(in srgb, var(--tn2) 18%, var(--card)), color-mix(in srgb, var(--tn2) 3%, var(--card))); border-color: color-mix(in srgb, var(--tn2) 28%, var(--border)); }
-    .rs-head { font-size: 3rem; }
-    .rs-calhead .cap { font: 500 var(--fs-xl) var(--font-serif); font-style: normal; text-transform: capitalize; }
     .rc-grid { gap: var(--space-3); }
     .rc-card { --t0: var(--tn1); position: relative; overflow: hidden; border-radius: var(--radius-lg); border: .5px solid var(--border); background: var(--card); box-shadow: var(--shadow-sm); padding-bottom: var(--space-3); }
     .rc-card:nth-child(5n+1) { grid-column: 1 / -1; }
@@ -288,7 +154,6 @@
     #tab-spesa .list { background: none; border: 0; box-shadow: none; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
     #tab-spesa .sp-row { border: .5px solid var(--border); border-radius: var(--radius-md); background: var(--card); border-top: .5px solid var(--border); }
     /* Risultati: bilancio del giorno e medie 7/30/90 nella scheda Calorie */
-    .rs-sub { margin: var(--space-5) 0 var(--space-2); }
     /* Ricette: ingredienti scelti dagli Alimenti */
     .rc-ingr { position: relative; flex-wrap: wrap; }
     .rc-ingr .rc-input { flex: 1 1 140px; }
@@ -383,20 +248,190 @@
     details.al-src summary { cursor: pointer; letter-spacing: .2em; text-transform: uppercase; font-size: .625rem; color: var(--cat-label); }
     details.al-src ul { margin: var(--space-2) 0 0; padding-left: 1.1em; line-height: 1.6; }
     .al-page .ed-scroll { padding-left: var(--space-4); padding-right: var(--space-4); }
+
+    /* ═══ Diet: stile netto di Home, Direction, Connection e Workout (schede piatte, bordo sottile, Geist, blu e rosa del logo) ═══
+       Le variabili stanno su body.dz perché fogli, editor e schede a tutto schermo sono fuori da .zen-main. */
+    body.dz { --hn-card: #FFFFFF; --hn-line: #E7E5E4; --hn-text: #0A0A0A; --hn-soft: #F5F5F4; --hn-blue: var(--geco-blue); --hn-pink: #E07C93; --tn1: var(--hn-blue); --tn2: var(--hn-pink); --tn3: var(--hn-blue); --tn4: var(--hn-pink); --sakura: var(--hn-pink); }
+    :root[data-theme="dark"] body.dz { --hn-card: #1D2F3B; --hn-line: #3A5566; --hn-text: #F5F5F4; --hn-soft: #26394A; --hn-pink: #F0A6B5; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body.dz { --hn-card: #1D2F3B; --hn-line: #3A5566; --hn-text: #F5F5F4; --hn-soft: #26394A; --hn-pink: #F0A6B5; } }
+    body.dz .zen-main, body.dz .zen-sheet, body.dz .editor, body.dz .al-page, body.dz .lb-view { font-family: 'Geist', var(--font); }
+    body.dz .zen-main .segmented { background: var(--hn-soft); border: 1px solid var(--hn-line); }
+    body.dz .zen-main .segmented > button { font-family: 'Geist', var(--font); }
+    body.dz .zen-main .segmented > button[aria-pressed="true"] { background: var(--hn-card); color: var(--hn-text); box-shadow: 0 0 0 1px var(--hn-line); }
+    body.dz .cap { font: 500 .6875rem/1 'Geist', var(--font); font-style: normal; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    body.dz .empty-line { font-style: normal; }
+    body.dz .btn { font-family: 'Geist', var(--font); border-radius: 10px; }
+    body.dz .btn.accent { background: var(--hn-text); border-color: transparent; color: var(--hn-card); }
+    body.dz .btn:not(.accent):not(.primary) { background: var(--hn-card); border: 1px solid var(--hn-line); color: var(--hn-text); }
+    body.dz .btn.text-danger { color: var(--danger); }
+    body.dz .pill { font-family: 'Geist', var(--font); background: none; border: 1px solid var(--hn-line); color: var(--hn-text); }
+    body.dz .pill[aria-pressed="true"] { background: var(--hn-text); border-color: transparent; color: var(--hn-card); }
+    body.dz .text-btn { color: var(--hn-blue); }
+    body.dz .input { border-radius: 10px; }
+    body.dz .zen-main .list { background: var(--hn-card); border: 1px solid var(--hn-line); border-radius: 12px; box-shadow: none; }
+    body.dz .zen-sheet-title { font-family: 'Geist', var(--font); font-weight: 600; letter-spacing: -.02em; }
+    body.dz .zen-input, body.dz .zen-sheet .list-row { font-family: 'Geist', var(--font); }
+    body.dz .dl.up { color: var(--hn-pink); font-weight: 600; } body.dz .dl.dn { color: var(--hn-blue); font-weight: 600; }
+
+    /* Diet: dieta attiva, giorni, schede dei giorni che scorrono */
+    .dz-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+    .dz-lbl { display: block; font: 500 .6875rem/1 'Geist', var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+    .dz-diet { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--hn-text); cursor: pointer; font: 600 1.5rem/1.15 'Geist', var(--font); letter-spacing: -.03em; text-align: left; }
+    .dz-diet .icon { width: 18px; height: 18px; color: var(--muted); flex-shrink: 0; }
+    .dz-days { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 16px 0 12px; padding: 4px; border: 1px solid var(--hn-line); border-radius: 12px; background: var(--hn-soft); }
+    .dz-chip { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 0 6px; border: 0; background: none; color: var(--muted); cursor: pointer; font-family: 'Geist', var(--font); border-radius: 9px; -webkit-tap-highlight-color: transparent; }
+    .dz-chip span { font-size: .6875rem; font-weight: 500; letter-spacing: .04em; }
+    .dz-chip b { font-size: var(--fs-md); font-weight: 500; color: var(--hn-text); font-variant-numeric: tabular-nums; }
+    .dz-chip.today span { color: var(--hn-pink); }
+    .dz-chip[aria-selected="true"] b { font-weight: 600; }
+    .dz-ind { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 0; border-radius: 9px; background: var(--hn-card); box-shadow: 0 0 0 1px var(--hn-line); transition: transform .32s cubic-bezier(.2,.8,.2,1), width .32s; }
+    .dz-track { display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; align-items: flex-start; transition: height .3s cubic-bezier(.2,.8,.2,1); -webkit-overflow-scrolling: touch; }
+    .dz-track::-webkit-scrollbar { display: none; }
+    .dz-card { flex: 0 0 100%; box-sizing: border-box; scroll-snap-align: start; scroll-snap-stop: always; background: var(--hn-card); border: 1px solid var(--hn-line); border-radius: 12px; padding: 16px; color: var(--hn-text); }
+    .dz-ch { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .dz-name { font: 600 1.375rem/1.2 'Geist', var(--font); letter-spacing: -.03em; }
+    .dz-kcal { display: flex; align-items: baseline; gap: 4px; }
+    .dz-kcal b { font: 300 2rem/1 'Geist', var(--font); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+    .dz-kcal span { font-size: var(--fs-xs); color: var(--muted); }
+    .dz-card > .mc { margin-top: 8px; }
+    .dz-tdee { margin-top: 6px; font-size: var(--fs-xs); color: var(--muted); line-height: 1.5; }
+    .dz-acts { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; margin: 14px 0 4px; }
+    .dz-btn { height: 42px; border-radius: 10px; border: 1px solid var(--hn-line); background: var(--hn-card); color: var(--hn-text); font: 500 var(--fs-sm) 'Geist', var(--font); cursor: pointer; }
+    .dz-btn.main { background: var(--hn-text); color: var(--hn-card); border-color: transparent; }
+    .dz-btn.main.done { background: color-mix(in srgb, var(--hn-blue) 12%, var(--hn-card)); color: var(--hn-blue); border-color: color-mix(in srgb, var(--hn-blue) 30%, var(--hn-line)); }
+    .dz-btn:active { opacity: .75; }
+    .dz-meals { margin-top: 8px; }
+    .dz-meal { padding: 12px 0; border-top: 1px solid var(--hn-line); }
+    .dz-meal .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .dz-slot { font: 500 var(--fs-md) 'Geist', var(--font); }
+    .dz-mk { font-size: var(--fs-sm); font-variant-numeric: tabular-nums; color: var(--hn-text); }
+    .dz-desc { font-size: var(--fs-sm); color: var(--muted); line-height: 1.5; margin-top: 2px; }
+    .dz-supp { margin: 8px 0 0; padding-top: 10px; border-top: 1px solid var(--hn-line); font-size: var(--fs-xs); color: var(--muted); }
+
+    /* Diet: il grafico unico (consumo e kcal ingerite) */
+    #dz-energia { margin-top: 24px; }
+    .en { background: var(--hn-card); border: 1px solid var(--hn-line); border-radius: 12px; padding: 16px 0 12px; color: var(--hn-text); }
+    .en > :not(.en-track) { margin-left: 16px; margin-right: 16px; }
+    .en-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .en-h b { font: 600 var(--fs-lg)/1.2 'Geist', var(--font); letter-spacing: -.02em; }
+    .en-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; margin-top: 10px; }
+    .en-track::-webkit-scrollbar { display: none; }
+    .en-week { flex: 0 0 100%; box-sizing: border-box; scroll-snap-align: start; padding: 0 16px; }
+    .en-wh { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--fs-sm); }
+    .en-wh b { font-weight: 500; }
+    .en-kpi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 6px; }
+    .en-kpi > div { display: flex; flex-direction: column; gap: 2px; }
+    .en-kpi em { font: 300 1.5rem/1 'Geist', var(--font); font-style: normal; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+    .en-kpi span { font-size: .6875rem; color: var(--muted); }
+    .en-kpi .dl em { font-weight: 400; }
+    .en-svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .en-svg text { font: 500 10.5px 'Geist', var(--font); }
+    .en-base { stroke: var(--hn-line); }
+    .en-hit { fill: transparent; cursor: pointer; }
+    .en-sel { fill: var(--hn-soft); stroke: var(--hn-line); }
+    .en-b { fill: color-mix(in srgb, var(--hn-blue) 22%, var(--hn-card)); }
+    .en-n { fill: color-mix(in srgb, var(--hn-blue) 55%, var(--hn-card)); }
+    .en-n.stima { fill: none; stroke: color-mix(in srgb, var(--hn-blue) 55%, var(--hn-card)); stroke-dasharray: 3 2; }
+    .en-w { fill: var(--hn-blue); }
+    .en-d.up { fill: color-mix(in srgb, var(--hn-pink) 55%, transparent); }
+    .en-d.dn { fill: color-mix(in srgb, var(--hn-card) 55%, transparent); stroke: var(--hn-blue); stroke-width: 1; stroke-dasharray: 2 2; }
+    .en-i { stroke: var(--hn-text); stroke-width: 2.5; stroke-linecap: round; }
+    .en-dl { font-weight: 600 !important; }
+    .en-dl.up { fill: var(--hn-pink); } .en-dl.dn { fill: var(--hn-blue); }
+    .en-x { fill: var(--muted); } .en-x.today { fill: var(--hn-pink); }
+    .en-day.on .en-x { fill: var(--hn-text); font-weight: 600; }
+    .en-leg { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: .6875rem; color: var(--muted); }
+    .en-leg span { display: inline-flex; align-items: center; gap: 5px; }
+    .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+    .sw.b { background: color-mix(in srgb, var(--hn-blue) 22%, var(--hn-card)); } .sw.n { background: color-mix(in srgb, var(--hn-blue) 55%, var(--hn-card)); } .sw.w { background: var(--hn-blue); }
+    .sw.i { height: 3px; border-radius: 2px; background: var(--hn-text); }
+    .sw.up { background: color-mix(in srgb, var(--hn-pink) 55%, transparent); } .sw.dn { border: 1px dashed var(--hn-blue); }
+    .en-det { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hn-line); }
+    .en-det-h { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .en-det-h b { font: 600 var(--fs-md) 'Geist', var(--font); letter-spacing: -.01em; }
+    .en-tag { font: 500 .625rem/1 'Geist', var(--font); letter-spacing: .06em; text-transform: uppercase; padding: 4px 8px; border-radius: 999px; color: var(--hn-pink); border: 1px solid color-mix(in srgb, var(--hn-pink) 45%, var(--hn-line)); }
+    .en-r { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0; font-size: var(--fs-sm); }
+    .en-r + .en-r { border-top: 1px solid color-mix(in srgb, var(--hn-line) 60%, transparent); }
+    .en-r span { min-width: 0; }
+    .en-r span b { font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+    .en-r small { display: block; font-size: .6875rem; color: var(--muted); margin-top: 1px; line-height: 1.4; }
+    .en-r em { font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .en-r.tot { border-top: 1px solid var(--hn-line) !important; } .en-r.tot b, .en-r.tot em { font-weight: 600; }
+    .en-r.dl em { font-weight: 600; }
+
+    /* Recipes */
+    body.dz .rc-card { border: 1px solid var(--hn-line); border-radius: 12px; box-shadow: none; background: var(--hn-card); }
+    body.dz .rc-name { font: 500 var(--fs-md)/1.3 'Geist', var(--font); letter-spacing: -.01em; }
+    body.dz .rc-title { font: 600 1.5rem/1.2 'Geist', var(--font); letter-spacing: -.03em; }
+    body.dz .rc-tile { background: color-mix(in srgb, var(--t, var(--hn-blue)) 18%, var(--hn-card)); }
+    body.dz .rc-tile b { font: 300 3rem/1 'Geist', var(--font); color: var(--hn-blue); opacity: 1; }
+    body.dz .rc-macros > div, body.dz .rc-tot { background: var(--hn-soft); border: 1px solid var(--hn-line); border-radius: 10px; }
+    body.dz .rc-steps { font-family: 'Geist', var(--font); }
+    body.dz .rc-photo, body.dz .rc-cover.big { border-radius: 12px; }
+
+    /* Spesa: negozi piatti; pressione di 3 s = carta fedeltà (si riempie mentre tieni premuto) */
+    body.dz .sp-store { --t: var(--hn-blue); background: var(--hn-card); border: 1px solid var(--hn-line); border-radius: 12px; box-shadow: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+    body.dz .sp-store::before { content: ''; display: block; position: absolute; inset: auto 0 0 0; top: auto; bottom: 0; left: 0; width: 0; height: 3px; border-radius: 0; background: var(--hn-pink); }
+    body.dz .sp-store.hold::before { width: 100%; transition: width 3s linear; }
+    body.dz .sp-store:nth-child(even) { --t: var(--hn-pink); }
+    body.dz .sp-logo { border-radius: 14px; background: color-mix(in srgb, var(--t) 12%, var(--hn-card)); color: var(--t); }
+    body.dz .sp-logo b { font: 500 1.5rem 'Geist', var(--font); }
+    body.dz .sp-sname, body.dz .sp-title { font: 500 var(--fs-lg)/1.2 'Geist', var(--font); letter-spacing: -.02em; }
+    body.dz .sp-store .s { font-size: .6875rem; }
+    body.dz #tab-spesa .sp-row { background: var(--hn-card); border: 1px solid var(--hn-line); border-radius: 10px; }
+    body.dz .sp-check { border-color: var(--hn-line); }
+    body.dz .sp-check[aria-pressed="true"] { background: var(--hn-blue); border-color: var(--hn-blue); }
+    body.dz .sp-send { border-radius: 10px; background: var(--hn-text); color: var(--hn-card); }
+    .sp-hint { font-size: .6875rem; color: var(--muted); text-align: center; margin-top: 4px; }
+
+    /* Alimenti: riquadri tutti uguali, la foto riempie la sua parte senza allungare il pulsante */
+    body.dz .al-grid { gap: 10px; align-items: start; }
+    body.dz .al-tile { border: 1px solid var(--hn-line); border-radius: 12px; box-shadow: none; background: var(--hn-card); }
+    body.dz .al-tile-img { position: relative; overflow: hidden; aspect-ratio: 4 / 3; background: var(--hn-soft); }
+    body.dz .al-tile-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    body.dz .al-tile-name { font: 500 var(--fs-sm)/1.3 'Geist', var(--font); letter-spacing: -.01em; padding: 9px 10px 10px; min-height: 2.6em; box-sizing: content-box; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    body.dz .al-hero { position: relative; border-radius: 12px; border: 1px solid var(--hn-line); }
+    body.dz .al-hero img { position: absolute; inset: 0; }
+    body.dz .al-vimg { position: relative; border-radius: 8px; }
+    body.dz .al-vimg img { position: absolute; inset: 0; }
+    body.dz .al-sec, body.dz .al-ck, body.dz .al-vcard { background: var(--hn-card); border: 1px solid var(--hn-line); border-radius: 12px; box-shadow: none; }
+    body.dz .al-sec { padding-left: var(--space-4); }
+    body.dz .al-sec::before { display: none; }
+    body.dz .al-ck { border-radius: 10px; }
+    body.dz .al-vname, body.dz .al-ck-h b, body.dz .al-which b { font: 500 var(--fs-md) 'Geist', var(--font); }
+    body.dz .al-latin, body.dz .al-eff { font-family: 'Geist', var(--font); font-style: normal; }
+    body.dz .al-tag { background: var(--hn-soft); color: var(--muted); border: 1px solid var(--hn-line); }
+    body.dz .al-bar { background: var(--hn-soft); } body.dz .al-bar i { background: var(--hn-blue); }
+    body.dz .al-months span { background: var(--hn-soft); }
+    body.dz .al-months .on { background: color-mix(in srgb, var(--hn-blue) 18%, var(--hn-card)); }
+    body.dz .al-months .pk { background: var(--hn-blue); }
+    body.dz .al-radar .v { fill: color-mix(in srgb, var(--hn-pink) 35%, transparent); stroke: var(--hn-pink); }
+    body.dz .al-vcard.on { border-color: var(--hn-blue); box-shadow: 0 0 0 1px var(--hn-blue); }
+    body.dz .al-page .zen-h2, body.dz .al-page h2 { font-family: 'Geist', var(--font); letter-spacing: -.03em; }
+
+    /* Studio e Appunti (motore comune): schede piatte come il resto */
+    body.dz :is(.st-hero, .st-quote, .st-tappa, .st-card, .st-idea, .st-tool, .ap-cover, .au-player) { background: var(--hn-card) !important; border: 1px solid var(--hn-line) !important; border-radius: 12px !important; box-shadow: none !important; padding-left: var(--space-5); }
+    body.dz :is(.st-hero, .st-quote, .st-tappa, .st-card, .st-idea)::before { display: none; }
+    body.dz :is(.st-next-title, .st-tappa-title, .st-title, .ap-book, .st-libro b, .st-body h3, .st-dv b, .st-gl dt, .au-mid b, .au-mini-txt b) { font-family: 'Geist', var(--font); font-weight: 600; letter-spacing: -.02em; }
+    body.dz :is(.st-pct, .st-next-lbl, .st-done-text, .st-tool span, .st-tappa-sub, .st-term, .st-studied, .st-dv i, .ap-epi, .ap-last) { font-family: 'Geist', var(--font); font-style: normal; }
+    body.dz .st-big { font-family: 'Geist', var(--font); font-weight: 300; color: var(--hn-text); }
+    body.dz .st-eyebrow { font: 500 .6875rem/1 'Geist', var(--font); letter-spacing: .08em; }
+    body.dz .page-tabs .segmented > button { flex: 1 1 auto; padding: 0 6px; font-size: .8125rem; letter-spacing: -.01em; }
+    body.dz :is(.st-quote p, .st-idea p, .st-notes p, .ap-body blockquote, .st-q) { font-family: 'Geist', var(--font) !important; }
+    body.dz .lb-view .btn.primary { background: var(--hn-text); color: var(--hn-card); border-color: transparent; border-radius: 10px; }
   </style>
 </head>
 <!--
-  Alimentazione: cinque schede.
-    Dieta      → js/pages/alimentazione/dieta.js (+ dayeditor.js, pdf.js, profile.js)
-    Risultati  → js/pages/alimentazione/risultati.js (+ charts.js), in fondo alla scheda Dieta
-    Ricette    → js/pages/alimentazione/ricette.js
-    Spesa      → js/pages/alimentazione/spesa.js
-    Alimenti   → js/pages/alimentazione/alimenti.js (schede in assets/data/schede-alimenti.json)
-    Studio (con il selettore Studio / Appunti) → motore js/libro/studio.js con studio-lezioni.js e studio-appunti.js (audio in audio/alimentazione/)
+  Diet (ex Alimentazione): sei schede.
+    Diet      → js/pages/alimentazione/dieta.js (+ dayeditor.js, pdf.js, profile.js); in fondo il grafico energia.js
+    Recipes   → js/pages/alimentazione/ricette.js
+    Spesa     → js/pages/alimentazione/spesa.js (pressione di 3 s su un negozio = carta fedeltà)
+    Alimenti  → js/pages/alimentazione/alimenti.js (schede in assets/data/schede/)
+    Studio · Appunti → motore js/libro/studio.js con studio-lezioni.js e studio-appunti.js (audio in audio/alimentazione/)
   Il + della barra in basso preme #alim-add, che esegue l'azione della scheda attiva.
   Database degli alimenti: assets/data/alimenti.json (vedi foods.js per il formato).
 -->
-<body class="zen zen-native" data-title="Alimentazione" data-add="#alim-add">
+<body class="zen zen-native dz" data-title="Diet" data-add="#alim-add">
   <script type="module" src="js/core/auth-guard.js"></script>
   <template id="zen-header-actions">
     <button class="icon-btn" type="button" id="alim-more" aria-label="Altre azioni">
@@ -405,28 +440,24 @@
   </template>
   <script type="module" src="js/ui/shell.js"></script>
 
-  <main class="zen-main">
+<main class="zen-main">
     <div class="page-tabs">
-      <div class="segmented" role="group" aria-label="Sezioni di Alimentazione">
-        <button type="button" data-tab-btn="dieta" aria-pressed="true">Dieta</button>
-        <button type="button" data-tab-btn="ricette">Ricette</button>
+      <div class="segmented" role="group" aria-label="Sezioni di Diet">
+        <button type="button" data-tab-btn="dieta" aria-pressed="true">Diet</button>
+        <button type="button" data-tab-btn="ricette">Recipes</button>
         <button type="button" data-tab-btn="spesa">Spesa</button>
         <button type="button" data-tab-btn="alimenti">Alimenti</button>
         <button type="button" data-tab-btn="studio">Studio</button>
+        <button type="button" data-tab-btn="appunti">Appunti</button>
       </div>
     </div>
 
-    <section class="tab-panel" id="tab-dieta" aria-label="Dieta">
-      <div class="tab-part" id="dieta-piano"></div>
-      <div class="tab-part" id="dieta-risultati" aria-label="Risultati"></div>
+    <section class="tab-panel" id="tab-dieta" aria-label="Diet">
+      <div id="dieta-piano"></div>
     </section>
-    <section class="tab-panel" id="tab-ricette" aria-label="Ricette" hidden></section>
+    <section class="tab-panel" id="tab-ricette" aria-label="Recipes" hidden></section>
     <section class="tab-panel" id="tab-spesa" aria-label="Spesa" hidden></section>
     <section class="tab-panel" id="tab-alimenti" aria-label="Alimenti" hidden></section>
-    <div class="segmented lb-switch" id="lb-switch" role="group" aria-label="Studio o appunti" hidden>
-      <button type="button" data-lb="studio" aria-pressed="true">Studio</button>
-      <button type="button" data-lb="appunti" aria-pressed="false">Appunti</button>
-    </div>
     <section class="view lb-view" id="view-studio" aria-label="Studio" hidden></section>
     <section class="view lb-view" id="view-lesson" aria-label="Lezione" hidden></section>
     <section class="view lb-view" id="view-appunti" aria-label="Appunti" hidden></section>

@@ -1,7 +1,7 @@
 /**
- * dieta.js — scheda "Dieta": la dieta attiva (scelta tra più diete), sette
- * barre per leggere la settimana, il giorno scelto con kcal e macro per
- * pasto, "Registra oggi" (+ in basso) e il download in PDF o CSV.
+ * dieta.js — scheda "Diet": in alto la dieta attiva e i sette giorni; le schede dei giorni scorrono col dito
+ * (kcal e macro per pasto, Modifica, Registra nel diario); in fondo l'unico grafico, consumo e kcal ingerite
+ * (energia.js). Il + in basso registra oggi; dal menu ⋯ il download in PDF o CSV.
  */
 import { escapeHtml as esc } from '../../core/dom.js';
 import { createSheet, toast } from '../../ui/dialog.js';
@@ -12,14 +12,13 @@ import {
 } from './state.js';
 import { openDayEditor } from './dayeditor.js';
 import { registerDay } from './diario.js';
-import { workoutBars } from './charts.js';
+import { renderEnergy, wireEnergy } from './energia.js';
 import { deliver, csvFile } from '../../ui/files.js';
 import { buildDietPDF } from './pdf.js';
 
 const root = document.getElementById('dieta-piano');
-const panel = document.getElementById('tab-dieta');      // in fondo alla scheda c'è risultati.js
+const panel = document.getElementById('tab-dieta');
 let selected = weekdayIdx(new Date());
-let slide = '';                       // direzione dell'ultimo cambio giorno ('l' | 'r'), per l'animazione
 
 const kc = n => Math.round(n).toLocaleString('it-IT');
 const sgn = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.round(Math.abs(n)).toLocaleString('it-IT');
@@ -29,117 +28,99 @@ const dots = t => `<span class="mc"><span style="--c:${MC.prot}">P ${g1(t.prot)}
 /** Data (AAAA-MM-GG) del giorno `i` della settimana in corso (0 = lunedì). */
 const weekDate = i => addDays(dateKey(), i - weekdayIdx(new Date()));
 
-/** Riepilogo settimanale (in fondo): totale kcal e macro, media, delta sul TDEE e aderenza al piano. */
-function weekNumbers(days, dayTotals) {
-  const HP = hasProfile();
-  const withMeals = dayTotals.filter(t => t.kcal);
-  const n = withMeals.length;
-  const sum = withMeals.reduce((a, t) => ({ kcal: a.kcal + t.kcal, prot: a.prot + t.prot, carb: a.carb + t.carb, fat: a.fat + t.fat }), { kcal: 0, prot: 0, carb: 0, fat: 0 });
-  // il fabbisogno cambia col giorno (Workout/Riposo) e con il peso di quel momento: si somma giorno per giorno
-  let tSum = 0;
-  days.forEach((d, i) => { if (dayTotals[i].kcal) tSum += tdeeFor(weekDate(i), d.type); });
-  const dl = v => `<span class="dl ${v > 0 ? 'up' : 'dn'}">${sgn(v)} kcal</span>`;
+const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 
-  // Aderenza: diario della settimana in corso contro il piano
-  const todayK = dateKey();
-  let ok = 0, counted = 0, diaryK = 0, planK = 0;
-  days.forEach((d, i) => {
-    const key = weekDate(i), meals = state.diary[key];
-    if (key > todayK || !meals?.length || !dayTotals[i].kcal) return;
-    const dk = totals(meals).kcal;
-    counted++; diaryK += dk; planK += dayTotals[i].kcal;
-    if (Math.abs(dk / dayTotals[i].kcal - 1) <= 0.1) ok++;
-  });
-
-  // Allenamento della settimana: fatto davvero (pieno) o previsto dal piano (tratteggiato)
-  const wk = days.map((d, i) => { const w = workoutOn(weekDate(i), d.type); return { label: DAY_SHORT[i], kcal: Math.round(w.kcal), n: w.n, real: w.source === 'registro', src: w.source }; });
-  const done = wk.filter(x => x.real), planned = wk.filter(x => x.src === 'piano');
-  const doneN = done.reduce((a, x) => a + x.n, 0), doneK = done.reduce((a, x) => a + x.kcal, 0);
-  const wkChart = `<div class="wn-adh" style="margin-top:var(--space-4)"><div class="cap" style="margin:0 0 var(--space-2)">Allenamento</div>
-    ${workoutBars(wk)}
-    <div class="s" style="margin-top:6px">${doneN ? `${doneN} ${doneN === 1 ? 'sessione fatta' : 'sessioni fatte'} · ${kc(doneK)} kcal bruciate` : 'Nessuna sessione fatta questa settimana'}${planned.length ? ` · ${planned.length} ${planned.length === 1 ? 'prevista' : 'previste'} (tratteggiate)` : ''}</div></div>`;
-
-  return `<section class="dt-day wn">
-    <div class="cap" style="margin:0 0 var(--space-2)">Settimana</div>
-    ${n ? `<div class="de-sum"><div><span class="de-kcal">${kc(sum.kcal)}</span><span class="s"> kcal totali · media ${kc(sum.kcal / n)} al giorno</span></div>
-      <span class="mc"><span style="--c:${MC.prot}">P ${g1(sum.prot)}</span><span style="--c:${MC.carb}">C ${g1(sum.carb)}</span><span style="--c:${MC.fat}">G ${g1(sum.fat)}</span></span></div>
-      ${HP ? `<div class="s">Fabbisogno della settimana (TDEE) ${kc(tSum)} kcal · dieta ${dl(sum.kcal - tSum)}${n < 7 ? ` · ${n} giorni compilati` : ''}</div>`
-        : '<p class="note">Compila il profilo (menu ⋯ → Il mio profilo) per vedere il delta rispetto al TDEE.</p>'}`
-      : '<p class="empty-line">Nessun pasto in questa dieta.</p>'}
-    ${wkChart}
-    ${counted ? `<div class="wn-adh"><div class="s">Aderenza: <b>${Math.round((ok / counted) * 100)}%</b> · ${ok} giorni su ${counted} registrati entro il 10% dal piano · diario ${kc(diaryK)} kcal contro piano ${kc(planK)} (${sgn(diaryK - planK)})</div></div>` : ''}
-  </section>`;
-}
-
-// ─── Disegno ─────────────────────────────────────────────────────────────
-function render() {
-  const days = state.diet.days;
-  const dayTotals = days.map(d => totals(d.meals || []));
-  const maxK = Math.max(1, ...dayTotals.map(t => t.kcal));
-  const today = weekdayIdx(new Date());
-
-  const bars = days.map((d, i) => {
-    const t = dayTotals[i];
-    const h = t.kcal ? Math.max(8, Math.round((t.kcal / maxK) * 84)) : 4;
-    const seg = [['prot', t.prot * 4], ['carb', t.carb * 4], ['fat', t.fat * 9]];
-    return `<button type="button" class="wk-col${i === selected ? ' sel' : ''}" data-day="${i}" aria-label="${esc(d.name)}, ${kc(t.kcal)} kcal" aria-pressed="${i === selected}">
-      <span class="wk-bar" style="height:${h}px">${t.kcal ? seg.map(([k, v]) => `<i style="flex:${Math.max(v, 1)};background:${MC[k]}"></i>`).join('') : '<i class="empty"></i>'}</span>
-      <span class="wk-d${i === today ? ' today' : ''}">${DAY_SHORT[i]}</span>
-      <span class="wk-k">${t.kcal ? kc(t.kcal) : '–'}</span>
-    </button>`;
-  }).join('');
-
-  const day = days[selected];
+/** Scheda di un giorno della dieta (una per giorno, in fila: si scorrono col dito). */
+function dayCard(day, i) {
   const meals = (day.meals || []).map(fromDietMeal).map(m => ({ ...m, t: itemsTotals(m.items) })).sort((a, b) => slotOrder(a.slot) - slotOrder(b.slot));
   const dt = totals(day.meals || []);
   const supp = daySupplements(day);
-
-  root.innerHTML = `
-    <button type="button" class="diet-pill" id="dt-diet" aria-label="Cambia dieta">${esc(state.diet.name)}<span aria-hidden="true"> ▾</span></button>
-    <div class="wk">${bars}</div>
-    <div class="mc-legend" aria-label="Legenda dei colori"><span><i style="background:${MC.prot}"></i>Proteine</span><span><i style="background:${MC.carb}"></i>Carboidrati</span><span><i style="background:${MC.fat}"></i>Grassi</span><span class="s">· altezza = kcal del giorno</span></div>
-    <section class="dt-day${slide ? ' slide-' + slide : ''}">
-      <div class="dt-dayhead">
-        <div><div class="dt-dayname">${esc(day.name || DAY_NAMES[selected])}</div>
-          <div class="s">${esc(day.type || '')}${meals.length ? ` · ${kc(dt.kcal)} kcal` : ''}</div>
-          ${meals.length ? dots(dt) : ''}
-          ${meals.length && hasProfile() ? (() => { const T = tdeeFor(weekDate(selected), day.type), w = workoutOn(weekDate(selected), day.type); return `<div class="s wn">TDEE ${kc(T)} kcal · dieta <span class="dl ${dt.kcal > T ? 'up' : 'dn'}">${sgn(dt.kcal - T)} kcal</span></div>
-            <div class="s">${w.source === 'registro' ? `Ti sei allenato: +${kc(w.kcal)} kcal` : w.source === 'piano' ? 'Allenamento previsto' : 'Giorno di riposo'}</div>`; })() : ''}</div>
-        <div class="dt-acts"><button type="button" class="text-btn" id="dt-edit">Modifica</button>
-          <button type="button" class="dt-reg${state.diary[weekDate(selected)]?.length ? ' done' : ''}" id="dt-reg">${state.diary[weekDate(selected)]?.length ? 'Nel diario ✓' : 'Registra nel diario'}</button></div>
-      </div>
-      ${meals.length ? meals.map(m => `<div class="dt-meal">
-          <div class="row"><span class="dt-slot">${esc(slotLabel(m.slot))}</span><span class="s">${kc(m.t.kcal)} kcal</span></div>
-          <div class="dt-desc">${esc(m.items.map(it => (it.g ? `${it.name} ${it.g} g` : it.name)).join(' · '))}</div>
-          ${dots(m.t)}
-        </div>`).join('')
-      : '<p class="empty-line">Nessun pasto per questo giorno. Tocca Modifica per comporlo.</p>'}
-      ${supp.length ? `<p class="dt-supp">Integratori: ${esc(supp.join(', '))}</p>` : ''}
-    </section>
-    ${weekNumbers(days, dayTotals)}`;
-  slide = '';
+  const k = weekDate(i), d = parseKey(k), inDiary = state.diary[k]?.length;
+  let tdeeLine = '';
+  if (meals.length && hasProfile()) {
+    const T = tdeeFor(k, day.type), w = workoutOn(k, day.type);
+    tdeeLine = `<div class="dz-tdee">Consumo ${kc(T)} kcal · piano <span class="dl ${dt.kcal > T ? 'up' : 'dn'}">${sgn(dt.kcal - T)}</span>
+      <span class="s">· ${w.source === 'registro' ? `allenamento +${kc(w.kcal)} kcal` : w.source === 'piano' ? 'allenamento previsto' : 'nessun allenamento registrato'}</span></div>`;
+  }
+  return `<article class="dz-card" data-i="${i}" aria-label="${esc(day.name || DAY_NAMES[i])}">
+    <div class="dz-ch">
+      <div><div class="dz-name">${esc(day.name || DAY_NAMES[i])}</div><div class="s">${d.getDate()} ${MESI[d.getMonth()]}${day.type ? ` · ${esc(day.type)}` : ''}</div></div>
+      <div class="dz-kcal"><b>${meals.length ? kc(dt.kcal) : '–'}</b><span>kcal</span></div>
+    </div>
+    ${meals.length ? dots(dt) : ''}
+    ${tdeeLine}
+    <div class="dz-acts">
+      <button type="button" class="dz-btn" data-edit="${i}">Modifica</button>
+      <button type="button" class="dz-btn main${inDiary ? ' done' : ''}" data-reg="${i}">${inDiary ? 'Nel diario ✓' : 'Registra nel diario'}</button>
+    </div>
+    ${meals.length ? `<div class="dz-meals">${meals.map(m => `<div class="dz-meal">
+        <div class="row"><span class="dz-slot">${esc(slotLabel(m.slot))}</span><span class="dz-mk">${kc(m.t.kcal)} kcal</span></div>
+        <div class="dz-desc">${esc(m.items.map(it => (it.g ? `${it.name} ${it.g} g` : it.name)).join(' · '))}</div>
+        ${dots(m.t)}
+      </div>`).join('')}</div>`
+    : '<p class="empty-line">Nessun pasto per questo giorno. Tocca Modifica per comporlo.</p>'}
+    ${supp.length ? `<p class="dz-supp">Integratori: ${esc(supp.join(', '))}</p>` : ''}
+  </article>`;
 }
 
-// Scorri a sinistra/destra per cambiare giorno (come girare pagina)
-let sx = 0, sy = 0, st = 0, sw = false;
-root.addEventListener('touchstart', e => {
-  if (e.touches.length !== 1 || e.target.closest('input, textarea, select, .wk')) { sw = false; return; }
-  sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); sw = true;
-}, { passive: true });
-root.addEventListener('touchend', e => {
-  if (!sw) return; sw = false;
-  const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-  if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - st > 700) return;
-  const next = selected + (dx < 0 ? 1 : -1);
-  if (next < 0 || next > 6 || next >= state.diet.days.length) return;
-  slide = dx < 0 ? 'l' : 'r'; selected = next; render();
-}, { passive: true });
+// ─── Disegno ─────────────────────────────────────────────────────────────
+// In alto la dieta attiva e i sette giorni; sotto le schede dei giorni, una accanto all'altra (scorrimento nativo con aggancio);
+// in fondo l'unico grafico: consumo e kcal ingerite (energia.js).
+function render() {
+  const days = state.diet.days;
+  const today = weekdayIdx(new Date());
+  root.innerHTML = `
+    <div class="dz-top">
+      <div><span class="dz-lbl">Dieta attiva</span>
+        <button type="button" class="dz-diet" id="dt-diet" aria-label="Cambia dieta">${esc(state.diet.name)}<svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button></div>
+    </div>
+    <div class="dz-days" role="tablist" aria-label="Giorni della settimana">${days.map((d, i) => `
+      <button type="button" role="tab" class="dz-chip${i === today ? ' today' : ''}" data-day="${i}" aria-selected="${i === selected}">
+        <span>${DAY_SHORT[i]}</span><b>${parseKey(weekDate(i)).getDate()}</b></button>`).join('')}
+      <i class="dz-ind" aria-hidden="true"></i></div>
+    <div class="dz-track" id="dz-track">${days.map(dayCard).join('')}</div>
+    <div id="dz-energia"></div>`;
+  renderEnergy(root.querySelector('#dz-energia'));
+  const tr = root.querySelector('#dz-track');
+  tr.scrollLeft = selected * tr.clientWidth;
+  syncDay(false);
+}
+
+/** Allinea chip, indicatore e altezza della fila alla scheda visibile. */
+function syncDay(anim = true) {
+  const tr = root.querySelector('#dz-track');
+  if (!tr) return;
+  root.querySelectorAll('.dz-chip').forEach((c, i) => c.setAttribute('aria-selected', String(i === selected)));
+  const chip = root.querySelectorAll('.dz-chip')[selected], ind = root.querySelector('.dz-ind');
+  if (chip && ind) { ind.style.transition = anim ? '' : 'none'; ind.style.transform = `translateX(${chip.offsetLeft}px)`; ind.style.width = chip.offsetWidth + 'px'; }
+  const card = tr.children[selected];
+  if (card) { tr.style.transition = anim ? '' : 'none'; tr.style.height = card.offsetHeight + 'px'; }
+}
+
+// Scorrimento dei giorni: segue il dito (scroll-snap); a fine corsa si aggiornano chip e altezza
+let scrollT = 0;
+root.addEventListener('scroll', e => {
+  if (e.target.id !== 'dz-track') return;
+  const tr = e.target, i = Math.round(tr.scrollLeft / tr.clientWidth);
+  if (i !== selected && i >= 0 && i < state.diet.days.length) { selected = i; syncDay(); }
+  clearTimeout(scrollT);
+  scrollT = setTimeout(syncDay, 120);
+}, { capture: true, passive: true });
+addEventListener('resize', () => { const tr = root.querySelector('#dz-track'); if (tr && !panel.hidden) { tr.scrollLeft = selected * tr.clientWidth; syncDay(false); } });
+
+const goDay = n => {
+  const tr = root.querySelector('#dz-track');
+  selected = n; syncDay();
+  tr.scrollTo({ left: n * tr.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+};
 
 root.addEventListener('click', e => {
   const d = e.target.closest('[data-day]');
-  if (d) { const n = +d.dataset.day; slide = n > selected ? 'l' : n < selected ? 'r' : ''; selected = n; return render(); }
-  if (e.target.closest('#dt-edit')) return editDay(selected);
-  if (e.target.closest('#dt-reg')) return registerToday(weekDate(selected));
+  if (d) return goDay(+d.dataset.day);
+  const ed = e.target.closest('[data-edit]');
+  if (ed) return editDay(+ed.dataset.edit);
+  const rg = e.target.closest('[data-reg]');
+  if (rg) return registerToday(weekDate(+rg.dataset.reg));
   if (e.target.closest('#dt-diet')) return openDiets();
 });
 
@@ -267,4 +248,5 @@ onChange(what => {
   if (!['diet', 'diets', 'diary', 'profile', 'workouts', 'health'].includes(what)) return;
   if (panel.hidden) stale = true; else render();
 });
+wireEnergy(root);
 render();
