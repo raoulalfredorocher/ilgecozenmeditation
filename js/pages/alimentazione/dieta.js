@@ -54,9 +54,9 @@ function dayCard(day, i) {
       <button type="button" class="dz-btn main${inDiary ? ' done' : ''}" data-reg="${i}">${inDiary ? 'Nel diario ✓' : 'Registra nel diario'}</button>
     </div>
     ${meals.length ? `<div class="dz-meals">${meals.map(m => `<div class="dz-meal">
-        <div class="row"><span class="dz-slot">${esc(slotLabel(m.slot))}</span><span class="dz-mk">${kc(m.t.kcal)} kcal</span></div>
-        <div class="dz-desc">${esc(m.items.map(it => (it.g ? `${it.name} ${it.g} g` : it.name)).join(' · '))}</div>
-        ${dots(m.t)}
+        <div class="row"><span class="dz-slot">${esc(slotLabel(m.slot))}</span>${m.items.length ? `<span class="dz-mk">${kc(m.t.kcal)} kcal</span>` : ''}</div>
+        ${m.items.length ? `<div class="dz-desc">${esc(m.items.map(it => (it.g ? `${it.name} ${it.g} g` : it.name)).join(' · '))}</div>${dots(m.t)}` : ''}
+        ${m.supp ? `<div class="dz-int"><span>Integratori</span>${esc(m.supp)}</div>` : ''}
       </div>`).join('')}</div>`
     : '<p class="empty-line">Nessun pasto per questo giorno. Tocca Modifica per comporlo.</p>'}
     ${supp.length ? `<p class="dz-supp">Integratori: ${esc(supp.join(', '))}</p>` : ''}
