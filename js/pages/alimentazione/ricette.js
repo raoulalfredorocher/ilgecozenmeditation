@@ -92,6 +92,7 @@ function openDetail(id) {
         : `<li>${esc(i.t)}</li>`).join('')}</ul>` : ''}
       ${(r.steps || []).length ? `<div class="field-lbl">Procedimento</div><ol class="rc-steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
       ${url ? `<a class="text-btn" href="${esc(url)}" target="_blank" rel="noopener">Apri la fonte</a>` : ''}
+      ${r.photoCredit ? `<p class="s rc-credit" style="margin-top:var(--space-4);font-size:12px">Foto: ${safeUrl(r.photoSrc) ? `<a href="${esc(safeUrl(r.photoSrc))}" target="_blank" rel="noopener">${esc(r.photoCredit)}</a>` : esc(r.photoCredit)}</p>` : ''}
       <div style="margin-top:var(--space-6)"><button type="button" class="text-btn danger" data-del>Elimina ricetta</button></div>
     </div>`;
   open(detail);
@@ -280,6 +281,7 @@ async function saveRecipe(btn) {
   btn.disabled = true;
   try {
     const existing = editingId && state.recipes.find(r => r.id === editingId);
+    if (existing && existing.photo !== photoData) { recipe.photoCredit = ''; recipe.photoSrc = ''; }   // foto cambiata: il credito Wikimedia non vale più
     if (existing) await updateRecipeDoc(existing._docId, recipe); else await addRecipeDoc(recipe);
     shut(editor);
     toast('Ricetta salvata');
