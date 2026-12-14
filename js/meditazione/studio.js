@@ -1,5 +1,5 @@
 /**
- * studio.js — Spiritualità: le schede in alto (Meditazione · Studio zen · Appunti).
+ * studio.js — Connection: le schede in alto (Meditazione · Studio zen · Appunti).
  *
  * Studio e Appunti sono il motore comune js/libro/studio.js con i contenuti zen
  * (studio-lezioni.js, studio-appunti.js). Progressi in direction/studio_zen;

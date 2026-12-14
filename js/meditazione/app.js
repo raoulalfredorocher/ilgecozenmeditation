@@ -1,7 +1,7 @@
 /**
- * app.js — Spiritualità: imposta · calendario · pratica.
+ * app.js — Connection: scelta della sessione (template o Custom) · pratica.
  *
- * Il "play" della barra in basso (data-add="#btn-add") avvia la pratica.
+ * Il "play" della barra in basso (data-add="#btn-add") è Avvia.
  * Dati: impostazioni e template in localStorage, sessioni su Firestore
  * (collezione meditation_sessions, tramite js/core/db.js).
  */
@@ -74,14 +74,29 @@ function loadTemplates() {
   return list;
 }
 
-// ─── Stato e impostazioni ───────────────────────────────────────────────────
-const SET_KEY = 'zen_med_settings';
-const S = { mins: 20, tpl: null, sound: 'silence', bell: 'bowl', volume: 0.7, ...read(SET_KEY, {}) };
-const saveSettings = () => write(SET_KEY, S);
-let templates = loadTemplates();
+// ─── Stato ──────────────────────────────────────────────────────────────────
+// Audio uguale per tutte le sessioni: volume a metà, silenzio, rin giapponese.
+// Si cambia solo durante la pratica (tre puntini) e vale per quella sessione.
+const AUDIO_DEFAULT = { sound: 'silence', bell: 'rin', volume: 0.5 };
+const RIN_STRIKES = 3, RIN_GAP = 3.2;
 
-/** Cosa parte quando premi play: il template scelto, oppure i minuti scelti. */
-const plan = () => templates.find(t => t.name === S.tpl)?.steps || [{ mins: S.mins, name: 'Meditazione' }];
+const SET_KEY = 'zen_med_settings';
+const DRAFT_KEY = 'zen_med_custom';
+const CUSTOM = '__custom__';
+const saved = read(SET_KEY, {});
+const S = { tpl: typeof saved.tpl === 'string' ? saved.tpl : null, ...AUDIO_DEFAULT };
+const saveSettings = () => write(SET_KEY, { tpl: S.tpl });
+let templates = loadTemplates();
+if (S.tpl !== CUSTOM && !templates.some(t => t.name === S.tpl)) S.tpl = templates[0]?.name ?? CUSTOM;
+
+/** Bozza del Custom: nome + blocchi. `editing` = nome del template che si sta modificando (null = nuovo). */
+const newBlock = (prev) => ({ mins: prev ? prev.mins : 20, name: prev ? prev.name : 'Meditazione' });
+let draft = read(DRAFT_KEY, null);
+if (!draft || !Array.isArray(draft.steps) || !draft.steps.length) draft = { name: '', steps: [newBlock()], editing: null };
+const saveDraft = () => write(DRAFT_KEY, draft);
+
+/** Cosa parte quando premi Avvia: il template scelto oppure il Custom. */
+const plan = () => (S.tpl === CUSTOM ? draft.steps : templates.find(t => t.name === S.tpl)?.steps) || [newBlock()];
 
 // ─── Foglio generico ────────────────────────────────────────────────────────
 function showSheet(title, build) {
@@ -94,7 +109,7 @@ function showSheet(title, build) {
 const closeAppSheet = () => closeSheet($('app-sheet'));
 
 /** Pulsante che chiede conferma con un secondo tocco. */
-function armedButton(label, onConfirm, cls = 'btn block danger') {
+function armedButton(label, onConfirm, cls = 'cn-btn danger') {
   const b = document.createElement('button');
   b.type = 'button'; b.className = cls; b.textContent = label;
   let armed = false, t;
@@ -107,164 +122,149 @@ function armedButton(label, onConfirm, cls = 'btn block danger') {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// IMPOSTA — una schermata corta: template · minuti · suono · campana
+// IMPOSTA — tendina dei template + Custom, blocchi della sessione scelta
 // ═══════════════════════════════════════════════════════════════════════════
-const mins = m => `${m} min`;
+const blocksWord = n => `${n} ${n === 1 ? 'blocco' : 'blocchi'}`;
+const metaOf = steps => `${fmtTotal(sumMins(steps))} · ${blocksWord(steps.length)}`;
+let listOpen = false;
 
-function renderTemplates() {
-  const row = $('tpl-row');
-  row.innerHTML = '';
-  templates.forEach(t => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'tpl'; b.dataset.n = String(sumMins(t.steps));
-    b.setAttribute('aria-pressed', String(S.tpl === t.name));
-    b.innerHTML = `
-      <div class="tpl-name">${escapeHtml(t.name)}</div>
-      ${bar(t.steps, true)}
-      <div class="tpl-meta">${fmtTotal(sumMins(t.steps))} · ${t.steps.length} ${t.steps.length === 1 ? 'intervallo' : 'intervalli'}</div>`;
-    // un tocco sceglie; un secondo tocco sul template scelto apre i dettagli
-    b.addEventListener('click', () => {
-      if (S.tpl === t.name) { openTemplate(t); return; }
-      S.tpl = t.name; saveSettings(); renderSetup();
-    });
-    row.appendChild(b);
-  });
-}
-
-// Righello orizzontale: si scorre, il numero sotto l'indicatore centrale è la durata.
-const TICK = 14, MAX_MINS = 90;
-let rulerReady = false, rulerQuiet = false;
-
-function buildRuler() {
-  const el = $('ruler');
-  el.style.setProperty('--tick', `${TICK}px`);
-  el.innerHTML = `<div class="ruler-track">${Array.from({ length: MAX_MINS }, (_, i) => {
-    const m = i + 1;
-    return `<i class="${m % 10 === 0 ? 'm10' : m % 5 === 0 ? 'm5' : ''}">${m % 10 === 0 ? `<b>${m}</b>` : ''}</i>`;
-  }).join('')}</div>`;
-  let raf = 0;
-  el.addEventListener('scroll', () => {
-    if (rulerQuiet) return;
-    cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(() => {
-      const m = Math.min(MAX_MINS, Math.max(1, Math.round(el.scrollLeft / TICK) + 1));
-      if (m === S.mins && !S.tpl) return;
-      S.mins = m; S.tpl = null; saveSettings();
-      renderTemplates(); renderReadout();
-    });
-  }, { passive: true });
-}
-
-function renderReadout() {
+function renderPicker() {
+  const isCustom = S.tpl === CUSTOM;
   const t = templates.find(x => x.name === S.tpl);
-  const total = t ? sumMins(t.steps) : S.mins;
-  $('readout').innerHTML = `<b>${total}</b><small>min</small>`;
-  $('readout-sub').textContent = t ? t.name : 'Durata libera';
-  $('ruler').classList.toggle('dim', !!t);
+  $('tpl-cur-name').textContent = isCustom ? 'Custom' : t?.name || '—';
+  $('tpl-cur-meta').textContent = isCustom ? 'Crea la tua sessione a blocchi' : t ? metaOf(t.steps) : '';
+  $('tpl-toggle').setAttribute('aria-expanded', String(listOpen));
+  $('tpl-pick').classList.toggle('open', listOpen);
+  const list = $('tpl-list');
+  list.hidden = !listOpen;
+  list.innerHTML = '';
+  const row = (name, meta, value, extra = '') => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = `cn-opt${extra}`; b.setAttribute('role', 'option');
+    b.setAttribute('aria-selected', String(S.tpl === value));
+    b.innerHTML = `<span class="cn-opt-t"><b>${escapeHtml(name)}</b><small>${escapeHtml(meta)}</small></span>${S.tpl === value ? icon('check', 'cn-ok') : ''}`;
+    b.addEventListener('click', () => { S.tpl = value; listOpen = false; saveSettings(); renderSetup(); });
+    list.appendChild(b);
+  };
+  templates.forEach(x => row(x.name, metaOf(x.steps), x.name));
+  row('Custom', 'Crea la tua sessione a blocchi', CUSTOM, ' custom');
 }
 
-function renderMinutes() {
-  if (!rulerReady) {
-    buildRuler(); rulerReady = true;
-    // posizione iniziale (senza far scattare l'evento di scorrimento)
-    rulerQuiet = true;
-    requestAnimationFrame(() => {
-      $('ruler').scrollLeft = (S.mins - 1) * TICK;
-      setTimeout(() => { rulerQuiet = false; }, 150);
+/** Riepilogo a blocchi del template scelto (sola lettura) con Modifica ed Elimina. */
+function renderDetail() {
+  const box = $('tpl-detail');
+  const t = templates.find(x => x.name === S.tpl);
+  box.hidden = !t;
+  if (!t) return;
+  box.innerHTML = `
+    <div class="cn-eyebrow">Blocchi</div>
+    ${bar(t.steps)}
+    <ol class="cn-steps">${t.steps.map((s, i) => `
+      <li><span class="cn-n">${i + 1}</span><span class="cn-tag ${kindOf(s.name).cls}">${escapeHtml(kindOf(s.name).label)}</span><span class="cn-min">${s.mins} min</span></li>`).join('')}</ol>
+    <div class="cn-total"><span>Totale</span><b>${fmtTotal(sumMins(t.steps))}</b></div>
+    <div class="cn-actions"></div>`;
+  const acts = box.querySelector('.cn-actions');
+  const edit = document.createElement('button');
+  edit.type = 'button'; edit.className = 'cn-btn'; edit.textContent = 'Modifica';
+  edit.addEventListener('click', () => {
+    draft = { name: t.name, steps: t.steps.map(s => ({ mins: s.mins, name: s.name })), editing: t.name };
+    saveDraft(); S.tpl = CUSTOM; saveSettings(); renderSetup();
+  });
+  acts.append(edit, armedButton('Elimina', () => {
+    templates = templates.filter(x => x !== t); write(TPL_KEY, templates);
+    S.tpl = templates[0]?.name ?? CUSTOM; saveSettings(); renderSetup();
+  }));
+}
+
+/** Editor del Custom: nome, poi i blocchi (tag + durata), poi Aggiungi blocco e Salva. */
+function renderEditor() {
+  const box = $('custom-editor');
+  box.hidden = S.tpl !== CUSTOM;
+  if (box.hidden) return;
+  box.innerHTML = `
+    <div class="cn-eyebrow">${draft.editing ? 'Modifica template' : 'Custom'}</div>
+    <label class="cn-lbl" for="cu-name">Nome</label>
+    <input class="cn-input" id="cu-name" maxlength="28" placeholder="Es. Zazen del mattino" autocomplete="off"/>
+    <div class="cn-blocks" id="cu-blocks"></div>
+    <button type="button" class="cn-add" id="cu-add">${icon('plus')}<span>Aggiungi blocco</span></button>
+    <div class="cn-total" id="cu-total"></div>
+    <p class="cn-msg" id="cu-msg" hidden></p>
+    <div class="cn-actions">
+      <button type="button" class="cn-btn primary" id="cu-save">${draft.editing ? 'Salva modifiche' : 'Salva nell\'elenco'}</button>
+      ${draft.editing ? '<button type="button" class="cn-btn" id="cu-cancel">Annulla</button>' : ''}
+    </div>`;
+  const name = $('cu-name');
+  name.value = draft.name;
+  name.addEventListener('input', () => { draft.name = name.value; saveDraft(); $('cu-msg').hidden = true; });
+
+  const drawBlocks = () => {
+    const wrap = $('cu-blocks');
+    wrap.innerHTML = '';
+    draft.steps.forEach((s, i) => {
+      const el = document.createElement('div');
+      el.className = `cn-block ${kindOf(s.name).cls}`;
+      el.innerHTML = `
+        <div class="cn-block-head">
+          <span class="cn-n">${i + 1}</span>
+          <b>${i === 0 ? 'Blocco principale' : `Blocco ${i + 1}`}</b>
+          ${draft.steps.length > 1 ? `<button type="button" class="cn-x" aria-label="Togli il blocco ${i + 1}">${icon('close')}</button>` : ''}
+        </div>
+        <div class="cn-lbl">Tag</div>
+        <div class="cn-chips" role="group" aria-label="Tag del blocco ${i + 1}">${KINDS.map(k =>
+          `<button type="button" class="cn-chip ${k.cls}" data-k="${escapeHtml(k.name)}" aria-pressed="${k.name === s.name}">${k.label}</button>`).join('')}</div>
+        <div class="cn-lbl">Durata</div>
+        <div class="cn-dur">
+          <button type="button" class="cn-step" data-d="-5" aria-label="Meno 5 minuti">−5</button>
+          <button type="button" class="cn-step" data-d="-1" aria-label="Meno 1 minuto">${icon('minus')}</button>
+          <span class="cn-val"><b>${s.mins}</b> min</span>
+          <button type="button" class="cn-step" data-d="1" aria-label="Più 1 minuto">${icon('plus')}</button>
+          <button type="button" class="cn-step" data-d="5" aria-label="Più 5 minuti">+5</button>
+        </div>`;
+      el.querySelectorAll('.cn-chip').forEach(c => c.addEventListener('click', () => { s.name = c.dataset.k; saveDraft(); drawBlocks(); }));
+      el.querySelectorAll('.cn-step').forEach(c => c.addEventListener('click', () => {
+        s.mins = Math.min(120, Math.max(1, s.mins + Number(c.dataset.d))); saveDraft(); drawBlocks();
+      }));
+      el.querySelector('.cn-x')?.addEventListener('click', () => { draft.steps.splice(i, 1); saveDraft(); drawBlocks(); });
+      wrap.appendChild(el);
     });
-  }
-  renderReadout();
-}
+    $('cu-total').innerHTML = `<span>Totale · ${blocksWord(draft.steps.length)}</span><b>${fmtTotal(sumMins(draft.steps))}</b>`;
+  };
+  drawBlocks();
 
-function renderSetup() { renderTemplates(); renderMinutes(); }
-
-function openTemplate(t) {
-  showSheet(t.name, body => {
-    body.insertAdjacentHTML('beforeend', `
-      ${bar(t.steps)}
-      <div class="list">${t.steps.map(s => `
-        <div class="list-row"><span class="seq-dot ${kindOf(s.name).cls}"></span>
-        <span class="grow">${escapeHtml(kindOf(s.name).label)}</span><span class="seq-mins">${mins(s.mins)}</span></div>`).join('')}</div>`);
-    const edit = document.createElement('button');
-    edit.type = 'button'; edit.className = 'btn block'; edit.textContent = 'Modifica';
-    edit.addEventListener('click', () => editTemplate(t));
-    body.append(edit, armedButton('Elimina template', () => {
-      templates = templates.filter(x => x !== t); write(TPL_KEY, templates);
-      if (S.tpl === t.name) S.tpl = null;
-      saveSettings(); closeAppSheet(); renderSetup();
-    }));
+  $('cu-add').addEventListener('click', () => {
+    const last = draft.steps[draft.steps.length - 1];
+    draft.steps.push(newBlock(last && last.name === 'Meditazione' ? { name: 'Meditazione Camminata', mins: 10 } : last));
+    saveDraft(); drawBlocks();
+  });
+  $('cu-save').addEventListener('click', () => {
+    const n = draft.name.trim();
+    const msg = $('cu-msg');
+    if (!n) { msg.textContent = 'Dai un nome per salvarlo nell\'elenco.'; msg.hidden = false; name.focus(); return; }
+    if (n !== draft.editing && templates.some(x => x.name === n)) { msg.textContent = 'C\'è già un template con questo nome.'; msg.hidden = false; return; }
+    const entry = { name: n, steps: draft.steps.map(s => ({ mins: s.mins, name: s.name })) };
+    templates = draft.editing && templates.some(x => x.name === draft.editing)
+      ? templates.map(x => (x.name === draft.editing ? entry : x))
+      : [...templates, entry];
+    write(TPL_KEY, templates);
+    draft = { name: '', steps: [newBlock()], editing: null }; saveDraft();
+    S.tpl = n; saveSettings(); renderSetup();
+  });
+  $('cu-cancel')?.addEventListener('click', () => {
+    const back = draft.editing;
+    draft = { name: '', steps: [newBlock()], editing: null }; saveDraft();
+    S.tpl = templates.some(x => x.name === back) ? back : templates[0]?.name ?? CUSTOM; saveSettings(); renderSetup();
   });
 }
 
-/** Crea o modifica un template: l'unico posto dove si compone una sequenza. */
-function editTemplate(t) {
-  const steps = t ? t.steps.map(s => ({ ...s })) : [{ mins: 20, name: 'Meditazione' }];
-  const snd = { sound: t?.sound ?? S.sound, bell: t?.bell ?? S.bell, volume: t?.volume ?? S.volume };
-  const MIN_OPTS = [...Array.from({ length: 60 }, (_, i) => i + 1), 75, 90];
-  showSheet(t ? 'Modifica template' : 'Nuovo template', body => {
-    const name = document.createElement('input');
-    name.className = 'input'; name.maxLength = 28; name.placeholder = 'Nome'; name.value = t ? t.name : '';
-    const rows = document.createElement('div');
-    rows.style.cssText = 'display:flex;flex-direction:column;gap:var(--space-2)';
+function renderSetup() { renderPicker(); renderDetail(); renderEditor(); }
 
-    const draw = () => {
-      rows.innerHTML = '';
-      steps.forEach((s, i) => {
-        const r = document.createElement('div');
-        r.className = 'step-edit';
-        r.innerHTML = `
-          <select aria-label="Tipo">${KINDS.map(k => `<option value="${escapeHtml(k.name)}"${k.name === s.name ? ' selected' : ''}>${k.label}</option>`).join('')}</select>
-          <select aria-label="Minuti">${MIN_OPTS.map(m => `<option value="${m}"${m === s.mins ? ' selected' : ''}>${m} min</option>`).join('')}</select>
-          <button type="button" class="text-btn danger" ${steps.length === 1 ? 'disabled' : ''}>Togli</button>`;
-        const [kind, mn, rm] = r.children;
-        kind.addEventListener('change', () => { s.name = kind.value; });
-        mn.addEventListener('change', () => { s.mins = +mn.value; });
-        rm.addEventListener('click', () => { steps.splice(i, 1); draw(); });
-        rows.appendChild(r);
-      });
-    };
-    draw();
+$('tpl-toggle').addEventListener('click', () => { listOpen = !listOpen; renderPicker(); });
+document.addEventListener('click', e => {
+  if (listOpen && !$('tpl-pick').contains(e.target)) { listOpen = false; renderPicker(); }
+});
 
-    const addStep = document.createElement('button');
-    addStep.type = 'button'; addStep.className = 'text-btn'; addStep.style.alignSelf = 'flex-start';
-    addStep.textContent = 'Aggiungi intervallo';
-    addStep.addEventListener('click', () => { const last = steps[steps.length - 1]; steps.push({ mins: last ? last.mins : 10, name: last ? last.name : 'Meditazione' }); draw(); });
-
-    const save = document.createElement('button');
-    save.type = 'button'; save.className = 'btn accent block'; save.textContent = 'Salva';
-    save.addEventListener('click', () => {
-      const n = name.value.trim();
-      if (!n) { name.focus(); return; }
-      const entry = { name: n, steps: steps.map(s => ({ ...s })), sound: snd.sound, bell: snd.bell, volume: snd.volume };
-      templates = t ? templates.map(x => (x === t ? entry : x)) : [entry, ...templates.filter(x => x.name !== n)];
-      write(TPL_KEY, templates);
-      S.tpl = n; saveSettings(); closeAppSheet(); renderSetup();
-    });
-    const sndBox = document.createElement('div');
-    sndBox.style.cssText = 'display:flex;flex-direction:column;gap:var(--space-3);margin-top:var(--space-3)';
-    sndBox.innerHTML = '<div class="field-lbl" style="margin:0">Suono di questo template</div>';
-    soundPickers(sndBox, snd);
-    body.append(name, rows, addStep, sndBox, save);
-
-    const have = new Set(templates.map(x => x.name));
-    if (!t && DEFAULT_TEMPLATES.some(d => !have.has(d.name))) {
-      const restore = document.createElement('button');
-      restore.type = 'button'; restore.className = 'text-btn'; restore.textContent = 'Ripristina i template predefiniti';
-      restore.addEventListener('click', () => {
-        templates = [...DEFAULT_TEMPLATES.filter(d => !have.has(d.name)), ...templates];
-        write(TPL_KEY, templates); closeAppSheet(); renderSetup();
-      });
-      body.appendChild(restore);
-    }
-    if (!t) setTimeout(() => name.focus(), 200);
-  });
-}
-
-/**
- * Selettori di suono, volume e campana. `t` è l'oggetto che li contiene: le impostazioni (S) oppure la bozza di un template.
- * `persist` salva le impostazioni generali; durante la pratica (`live`) il cambio è immediato.
- */
-function soundPickers(body, t, { persist = false, live = false } = {}) {
+/** Suono, volume e campana durante la pratica: cambio immediato, solo per questa sessione. */
+function soundPickers(body) {
   audio.SOUND_GROUPS.forEach(g => {
     const box = document.createElement('div');
     box.innerHTML = `<div class="field-lbl">${escapeHtml(g.title)}</div>`;
@@ -273,13 +273,12 @@ function soundPickers(body, t, { persist = false, live = false } = {}) {
     g.items.forEach(it => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'pill'; b.textContent = it.label; b.dataset.sound = it.id;
-      b.setAttribute('aria-pressed', String(t.sound === it.id));
+      b.setAttribute('aria-pressed', String(S.sound === it.id));
       b.addEventListener('click', () => {
-        t.sound = it.id; if (persist) saveSettings();
+        S.sound = it.id;
         audio.initAudio();
-        if (live && session?.isRunning()) audio.startAmbient(t.sound);                 // in pratica: subito
-        else it.id === 'silence' ? audio.stopAmbient() : audio.preview(it.id);         // fuori: anteprima
-        body.querySelectorAll('[data-sound]').forEach(p => p.setAttribute('aria-pressed', String(p.dataset.sound === t.sound)));
+        if (session?.isRunning()) audio.startAmbient(S.sound); else audio.stopAmbient();
+        body.querySelectorAll('[data-sound]').forEach(p => p.setAttribute('aria-pressed', String(p.dataset.sound === S.sound)));
       });
       chips.appendChild(b);
     });
@@ -288,10 +287,9 @@ function soundPickers(body, t, { persist = false, live = false } = {}) {
   });
 
   const vol = document.createElement('div');
-  vol.innerHTML = `<div class="field-lbl">Volume</div><input type="range" min="0" max="100" step="1" aria-label="Volume del sottofondo" value="${Math.round(t.volume * 100)}"/>`;
+  vol.innerHTML = `<div class="field-lbl">Volume</div><input type="range" min="0" max="100" step="1" aria-label="Volume" value="${Math.round(S.volume * 100)}"/>`;
   const range = vol.querySelector('input');
-  range.addEventListener('input', () => { t.volume = range.value / 100; audio.setAmbientVolume(t.volume); });
-  if (persist) range.addEventListener('change', saveSettings);
+  range.addEventListener('input', () => { S.volume = range.value / 100; audio.setVolume(S.volume); });
   body.appendChild(vol);
 
   const bells = document.createElement('div');
@@ -301,10 +299,10 @@ function soundPickers(body, t, { persist = false, live = false } = {}) {
   audio.BELLS.forEach(bl => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'pill'; b.textContent = bl.label; b.dataset.bell = bl.id;
-    b.setAttribute('aria-pressed', String(t.bell === bl.id));
+    b.setAttribute('aria-pressed', String(S.bell === bl.id));
     b.addEventListener('click', () => {
-      t.bell = bl.id; if (persist) saveSettings(); audio.initAudio(); audio.ring(bl.id, 1);
-      bc.querySelectorAll('[data-bell]').forEach(p => p.setAttribute('aria-pressed', String(p.dataset.bell === t.bell)));
+      S.bell = bl.id; audio.initAudio(); audio.ring(bl.id, 1);
+      bc.querySelectorAll('[data-bell]').forEach(p => p.setAttribute('aria-pressed', String(p.dataset.bell === S.bell)));
     });
     bc.appendChild(b);
   });
@@ -312,34 +310,36 @@ function soundPickers(body, t, { persist = false, live = false } = {}) {
   body.appendChild(bells);
 }
 
-/** Suono, volume e campana generali (usati senza template, e durante la pratica con cambio immediato). */
-function openSound() { showSheet('Suono e campana', body => soundPickers(body, S, { persist: true, live: true })); }
-
-/** Il suono del template scelto vale per quella pratica. */
-function applyTemplateSound() {
-  const t = templates.find(x => x.name === S.tpl);
-  if (t?.sound) { S.sound = t.sound; S.bell = t.bell || S.bell; S.volume = t.volume ?? S.volume; audio.setAmbientVolume(S.volume); }
-}
+function openSound() { showSheet('Suono di questa sessione', body => soundPickers(body)); }
 
 /** Scarica i template come file (download diretto, non condivisione). */
 function downloadTemplates() {
-  const blob = new Blob([JSON.stringify(templates, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(templates.map(t => ({ name: t.name, steps: t.steps })), null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = 'template-meditazione.json';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 
-$('btn-sound').addEventListener('click', openSound);
-$('btn-more')?.addEventListener('click', () => showSheet('Spiritualità', body => {
+$('btn-more')?.addEventListener('click', () => showSheet('Connection', body => {
+  const list = document.createElement('div'); list.className = 'list';
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'list-row'; b.innerHTML = '<span class="grow">Scarica i template</span>';
   b.addEventListener('click', () => { closeAppSheet(); setTimeout(downloadTemplates, 220); });
-  const list = document.createElement('div'); list.className = 'list'; list.appendChild(b); body.appendChild(list);
+  list.appendChild(b);
+  const have = new Set(templates.map(x => x.name));
+  if (DEFAULT_TEMPLATES.some(d => !have.has(d.name))) {
+    const r = document.createElement('button');
+    r.type = 'button'; r.className = 'list-row'; r.innerHTML = '<span class="grow">Ripristina i template predefiniti</span>';
+    r.addEventListener('click', () => {
+      templates = [...DEFAULT_TEMPLATES.filter(d => !have.has(d.name)), ...templates];
+      write(TPL_KEY, templates); closeAppSheet(); renderSetup();
+    });
+    list.appendChild(r);
+  }
+  body.appendChild(list);
 }));
 $('p-more').addEventListener('click', openSound);
-$('btn-new-tpl').addEventListener('click', () => editTemplate(null));
-
 // ═══════════════════════════════════════════════════════════════════════════
 // SCHERMATE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -409,9 +409,11 @@ function setThemeColor(c) { if (themeMeta) themeMeta.content = c || themeMetaOri
 /** Avvia la pratica: schermata a tutto schermo, campana e sottofondo, wake lock; a fine pratica salva la sessione. */
 function startPractice() {
   if (session) return;
+  // Il Custom parte così com'è, anche senza salvarlo; l'audio riparte sempre dai valori fissi
   current = plan().map(s => ({ ...s }));
-  applyTemplateSound();
+  Object.assign(S, AUDIO_DEFAULT);
   audio.initAudio();
+  audio.setVolume(S.volume);
   audio.stopAmbient(0.4);
 
   const el = $('practice');
@@ -427,17 +429,17 @@ function startPractice() {
 
   session = createSession(current, {
     onStart() {
-      audio.ring(S.bell, 1);
+      audio.ring(S.bell, RIN_STRIKES, RIN_GAP);
       audio.startAmbient(S.sound);
     },
-    onStep() { audio.ring(S.bell, 2, 3.2); },
+    onStep() { audio.ring(S.bell, RIN_STRIKES, RIN_GAP); },
     onTick: renderTick,
     onPause() { audio.stopAmbient(1); },
     onResume() { audio.startAmbient(S.sound); },
     onEnd() {
       setEnso(1); $('p-time').textContent = '00:00';
       audio.stopAmbient(4);
-      const wait = audio.ring(S.bell, 3, 5);
+      const wait = audio.ring(S.bell, RIN_STRIKES, RIN_GAP);
       releaseWakeLock();
       persist(current);
       setTimeout(showDone, Math.min(wait, 9) * 1000 - 3000);
@@ -517,7 +519,7 @@ document.addEventListener('visibilitychange', () => {
 // ═══════════════════════════════════════════════════════════════════════════
 // AVVIO
 // ═══════════════════════════════════════════════════════════════════════════
-audio.setAmbientVolume(S.volume);
+audio.setVolume(S.volume);
 renderSetup();
 
 

@@ -15,7 +15,7 @@ export const SECTION_GROUPS = [
     { href: 'salute.html', desc: 'Pressione, glicemia ed esami nel tempo.', title: 'Salute', sub: 'misure · esami', icon: 'heart', tone: 'sakura' },
   ]},
   { title: 'Mente e spirito', items: [
-    { href: 'meditazione.html', desc: 'Pratica e presenza.', title: 'Spiritualità', sub: 'pratica · presenza', icon: 'flower', tone: 'sakura' },
+    { href: 'meditazione.html', desc: 'Pratica e presenza.', title: 'Connection', sub: 'pratica · presenza', icon: 'flower', tone: 'sakura' },
     { href: 'salute-mentale.html', desc: 'Emozioni, diario e la tua storia.', title: 'Salute Mentale', sub: 'emozioni · diario', icon: 'heart', tone: 'sakura' },
   ]},
   { title: 'Relazioni e mondo', items: [

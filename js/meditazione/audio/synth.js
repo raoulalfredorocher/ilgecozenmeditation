@@ -99,7 +99,7 @@ export function initAudio() {
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -16; comp.knee.value = 24; comp.ratio.value = 4;
     comp.attack.value = 0.01; comp.release.value = 0.3;
-    master = ctx.createGain(); master.gain.value = 0.9;
+    master = ctx.createGain(); master.gain.value = 1.8 * masterVolume;
     master.connect(comp); comp.connect(ctx.destination);
 
     reverb = ctx.createConvolver();
@@ -135,6 +135,16 @@ export function resumeAudio() {
 export function setAmbientVolume(v) {
   ambVolume = v;
   if (ctx) ambBus.gain.setTargetAtTime(v, ctx.currentTime, 0.05);
+}
+
+/**
+ * Volume generale (0–1), campane comprese. 0,5 = il livello di prima;
+ * il compressore sulla catena master evita che a 1 il suono distorca.
+ */
+let masterVolume = 0.5;
+export function setVolume(v) {
+  masterVolume = v;
+  if (ctx) master.gain.setTargetAtTime(1.8 * v, ctx.currentTime, 0.05);
 }
 
 // ─── Piccoli mattoncini ─────────────────────────────────────────────────────
