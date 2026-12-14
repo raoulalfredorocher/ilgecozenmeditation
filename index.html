@@ -14,20 +14,30 @@
   <script src="js/ui/theme-boot.js"></script>
   <link rel="stylesheet" href="styles/tokens.css"/>
   <link rel="stylesheet" href="styles/zen.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"/>
   <style>
-    /* Home: solo il mosaico delle sezioni e il footer */
-    .home-tiles { padding-top: var(--space-2); }
-    /* Pulsantoni: blu e rosa alternati, solo il titolo (leggero, centrato), senza numeri né icone */
-    #home-tiles .hc { --t: var(--geco-blue) !important; }
-    #home-tiles .hc:nth-child(even) { --t: #F0A6B5 !important; }   /* rosa del logo */
-    #home-tiles .hc-meta, #home-tiles .hc-desc { display: none; }
-    #home-tiles .hc-ic { display: none; }
-    #home-tiles .hc { justify-content: center; padding: var(--space-3) var(--space-4) var(--space-3) calc(var(--space-4) + 6px); }
-    #home-tiles .hc-title, #home-tiles .hc.w .hc-title, #home-tiles .hc.t .hc-title {
-      font: 400 1.125rem/1.3 var(--font); letter-spacing: .01em; padding-right: 0; }
-    #home-tiles .hc:nth-child(even) { background: linear-gradient(120deg, color-mix(in srgb, var(--t) 30%, var(--card)), var(--card) 72%); }
-    #home-tiles .hc-num { display: none; }
-    #home-tiles .hc.w .hc-title, #home-tiles .hc.w .hc-meta { padding-right: 0; }
+    /* Home minimalista: schede nette con icona e titolo, carattere Geist. Chiaro e scuro seguono il tema. */
+    .home-nav {
+      --hn-card: #FFFFFF; --hn-line: #E7E5E4; --hn-text: #0A0A0A; --hn-blue: var(--geco-blue); --hn-pink: #E07C93;
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: var(--space-2);
+    }
+    :root[data-theme="dark"] .home-nav { --hn-card: #161618; --hn-line: #26262A; --hn-text: #F5F5F4; --hn-pink: #F0A6B5; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .home-nav { --hn-card: #161618; --hn-line: #26262A; --hn-text: #F5F5F4; --hn-pink: #F0A6B5; } }
+    .hn {
+      display: flex; flex-direction: column; justify-content: space-between; min-height: 104px; padding: 16px;
+      background: var(--hn-card); border: 1px solid var(--hn-line); border-radius: 12px;
+      color: var(--hn-text); text-decoration: none; transition: transform .15s var(--ease);
+    }
+    .hn:active { transform: scale(.98); }
+    .hn.w { grid-column: 1 / -1; min-height: 84px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; }
+    .hn-ic { color: var(--hn-blue); display: inline-flex; }
+    .hn:nth-child(even) .hn-ic { color: var(--hn-pink); }
+    .hn-ic .icon { width: 22px; height: 22px; stroke-width: 1.6; }
+    .hn-t { font: 500 1rem/1.25 'Geist', var(--font); letter-spacing: -.015em; }
+    body[data-tab="home"] .zen-header-title span { font: 500 1.0625rem/1 'Geist', var(--font); letter-spacing: -.02em; }
+    body[data-tab="home"] .zen-header-title img { height: 22px; width: auto; }
     .bday-initials {
       width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
       background: var(--sakura-soft); color: var(--bark); font-weight: 600; font-size: var(--fs-sm); flex-shrink: 0;
@@ -72,9 +82,7 @@
     </section>
 
     <!-- Sezioni -->
-    <section class="home-tiles" aria-label="Sezioni">
-      <nav id="home-tiles" aria-label="Sezioni"></nav>
-    </section>
+    <nav class="home-nav" id="home-nav" aria-label="Sezioni"></nav>
 
     <footer class="closing">
       <div class="site"><a href="https://www.ilgecozen.it" target="_blank" rel="noopener">www.ilgecozen.it</a> · Il Geco Zen</div>
@@ -82,9 +90,9 @@
   </main>
 
   <script type="module">
-    /* Home: mosaico delle sezioni e compleanni in arrivo. */
+    /* Home: schede delle sezioni e compleanni in arrivo. */
     import { SECTION_GROUPS } from './js/ui/sections.js';
-    import { renderCards } from './js/ui/cards.js';
+    import { icon } from './js/ui/icons.js';
     import { getBirthdayContacts } from './js/core/db.js';
     import { waitForUser } from './js/core/auth-guard.js';
     import { escapeHtml } from './js/core/dom.js';
@@ -92,7 +100,10 @@
     const HOME = ['bucket-list.html', 'direzione.html', 'alimentazione.html', 'allenamento.html', 'meditazione.html',
       'passioni.html', 'armonia-sociale.html', 'salute-mentale.html', 'contributo-al-mondo.html', 'calendario.html', 'salute.html'];
     const byHref = Object.fromEntries(SECTION_GROUPS.flatMap(g => g.items).map(s => [s.href, s]));
-    renderCards(document.getElementById('home-tiles'), HOME.map(href => byHref[href]));
+    document.getElementById('home-nav').innerHTML = HOME.map((href, i) => {
+      const e = byHref[href], wide = i === 0 && HOME.length % 2 === 1;   // con un numero dispari di sezioni la prima va a tutta larghezza
+      return `<a class="hn${wide ? ' w' : ''}" href="${escapeHtml(e.href)}"><span class="hn-ic" aria-hidden="true">${icon(e.icon)}</span><span class="hn-t">${escapeHtml(e.title)}</span></a>`;
+    }).join('');
 
     /* ── Utente: compleanni in arrivo ── */
     waitForUser().then(async () => {
