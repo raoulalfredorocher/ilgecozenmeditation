@@ -123,9 +123,9 @@ document.getElementById('vals').addEventListener('click', e => {
 function renderMission() {
   const b = document.getElementById('mission');
   b.classList.toggle('empty', !D.mission);
-  b.innerHTML = nl(D.mission) || 'Tocca per scrivere la tua missione';
+  b.innerHTML = nl(D.mission) || 'Tocca per scrivere la tua Main Quest';
 }
-document.getElementById('mission').addEventListener('click', () => edit('La mia missione', D.mission, t => { D.mission = t; saveData(); renderMission(); }));
+document.getElementById('mission').addEventListener('click', () => edit('Main Quest', D.mission, t => { D.mission = t; saveData(); renderMission(); }));
 
 // ─── Linea della vita: sempre su 90 anni ────────────────────────────────
 const fmt = n => n.toFixed(1).replace('.', ',');
