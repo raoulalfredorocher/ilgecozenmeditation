@@ -6,7 +6,7 @@
 export const SECTION_GROUPS = [
   { title: 'Obiettivi', items: [
     { href: 'bucket-list.html', desc: 'I sogni da realizzare.', title: 'Bucket List', sub: 'sogni da realizzare', icon: 'sparkles', tone: 'sakura' },
-    { href: 'direzione.html', desc: 'Valori e rotta che ti guidano.', title: 'Direzione', sub: 'valori e rotta', icon: 'compass', tone: 'sky' },
+    { href: 'direzione.html', desc: 'Valori, missione, aree di vita e goals.', title: 'Direction', sub: 'valori · goals', icon: 'pyramid', tone: 'sky' },
   ]},
   { title: 'Corpo', items: [
     { href: 'alimentazione.html', desc: 'Dieta, ricette e diario.', title: 'Alimentazione', sub: 'dieta · ricette', icon: 'salad', tone: 'leaf' },

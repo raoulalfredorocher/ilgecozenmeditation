@@ -1,26 +1,260 @@
-/** main.js — Direzione: tre schede (Direzione · Obiettivi · Oggi). La prima è la pagina com'era. */
+/**
+ * main.js — Direction: due schede.
+ *   Direction  piramide dei tre valori, missione, linea della vita (90 anni), aree di vita (i Saggi).
+ *   Goals      per ogni area: macro goal (M1, M2…) e micro goal collegati alle macro. Solo testo, niente punteggi.
+ *
+ * Dati nel tuo account (mai nel repo):
+ *   users/{uid}/direction/data       { v: 2, values: { amore, prosperita, serenita }, mission,
+ *                                      sections: [{ id, kanji, title, icon, intro, areas: [{ id, name, group, sub, ragione, missione }] }] }
+ *   users/{uid}/direction/obiettivi  { v: 2, goals: { <idArea>: { macro: [{ n, t }], micro: [{ m: ['M1'], t }] } } }
+ * Ogni testo si modifica con un tocco; un goal svuotato viene tolto.
+ */
 import { waitForUser } from '../../core/auth-guard.js';
-import { S, loadAll, loadCtx } from './dati.js';
-import * as Ob from './obiettivi.js';
-import * as Oggi from './oggi.js';
+import { db, auth } from '../../core/db.js';
+import { doc, getDoc, setDoc } from '../../core/firestore.js';
+import { ageFromBirth } from '../../core/vita.js';
+import { icon } from '../../ui/icons.js';
+import { openSheet, closeSheet } from '../../ui/shell.js';
+import { escapeHtml as esc } from '../../core/dom.js';
 
-const TABS = ['dir', 'obj', 'oggi'];
-const HASH = { '#obiettivi': 'obj', '#oggi': 'oggi', '': 'dir', '#direzione': 'dir' };
-let tab = HASH[location.hash] || 'dir';
+const LIFE_YEARS = 90;
+const VALUES = [
+  { k: 'amore', name: 'Amore', kj: '愛' },
+  { k: 'prosperita', name: 'Prosperità', kj: '繁栄' },
+  { k: 'serenita', name: 'Serenità', kj: '平穏' },
+];
+
+const D = { values: {}, mission: '', sections: [] };   // direction/data
+const G = { goals: {} };                                // direction/obiettivi
+let selVal = -1;
+const open = { dir: new Set(), goals: new Set() };
+
+const ref = n => doc(db, 'users', auth.currentUser.uid, 'direction', n);
+const saveData = () => setDoc(ref('data'), { v: 2, values: D.values, mission: D.mission, sections: D.sections }).catch(e => console.error('direction', e));
+const saveGoals = () => setDoc(ref('obiettivi'), { v: 2, goals: G.goals }).catch(e => console.error('goals', e));
+const nl = s => esc(s || '').replace(/\n/g, '<br>');
+const goalsOf = id => (G.goals[id] ||= { macro: [], micro: [] });
+
+// ─── Schede in alto ──────────────────────────────────────────────────────
 function show(t) {
-  tab = t;
-  TABS.forEach(k => { const el = document.getElementById('tab-' + k); if (el) el.hidden = k !== t; });
-  document.querySelectorAll('[data-otab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.otab === t)));
-  history.replaceState(null, '', t === 'dir' ? location.pathname : '#' + (t === 'obj' ? 'obiettivi' : 'oggi'));
-  if (t === 'obj') Ob.render(); if (t === 'oggi') Oggi.render();
+  document.getElementById('tab-dir').hidden = t !== 'dir';
+  document.getElementById('tab-goals').hidden = t !== 'goals';
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === t)));
+  history.replaceState(null, '', t === 'goals' ? '#goals' : location.pathname);
   scrollTo({ top: 0 });
 }
-document.querySelector('.ob-tabs')?.addEventListener('click', e => { const b = e.target.closest('[data-otab]'); if (b) show(b.dataset.otab); });
-show(tab);
+document.querySelector('.dr-tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) show(b.dataset.tab); });
+show(/^#(goals|obiettivi)$/.test(location.hash) ? 'goals' : 'dir');
+
+// ─── Foglio di modifica ──────────────────────────────────────────────────
+const edOv = document.getElementById('ed-overlay'), edIn = document.getElementById('ed-input'), edMac = document.getElementById('ed-macros');
+let onSave = null, macSel = null;
+function edit(label, value, save, { macros = null, picked = [] } = {}) {
+  document.getElementById('ed-label').textContent = label;
+  edIn.value = value || '';
+  onSave = save;
+  edMac.hidden = !macros;
+  macSel = macros ? new Set(picked) : null;
+  if (macros) {
+    edMac.innerHTML = macros.length ? macros.map(m => `<button type="button" data-m="${esc(m.n)}" aria-pressed="${macSel.has(m.n)}">${esc(m.n)}</button>`).join('') : '<span class="g-none">Aggiungi prima un macro goal</span>';
+  }
+  openSheet('ed-overlay');
+  setTimeout(() => edIn.focus(), 250);
+}
+edMac.addEventListener('click', e => {
+  const b = e.target.closest('[data-m]'); if (!b) return;
+  macSel.has(b.dataset.m) ? macSel.delete(b.dataset.m) : macSel.add(b.dataset.m);
+  b.setAttribute('aria-pressed', String(macSel.has(b.dataset.m)));
+});
+document.getElementById('ed-cancel').addEventListener('click', () => closeSheet(edOv));
+edOv.addEventListener('click', e => { if (e.target === edOv) closeSheet(edOv); });
+document.getElementById('ed-save').addEventListener('click', () => {
+  const v = edIn.value.trim();
+  closeSheet(edOv);
+  onSave?.(v, macSel ? [...macSel].sort() : null);
+});
+const arOv = document.getElementById('ar-overlay');
+arOv.addEventListener('click', e => { if (e.target === arOv) closeSheet(arOv); });
+
+// ─── Piramide dei valori ────────────────────────────────────────────────
+// Tre triangoli dentro un triangolo: Amore in cima, Prosperità e Serenità alla base.
+const TRI = [
+  { pts: '150,8 220,129 80,129', c: [150, 89] },
+  { pts: '80,129 150,250 10,250', c: [80, 210] },
+  { pts: '220,129 290,250 150,250', c: [220, 210] },
+];
+function renderValues() {
+  document.getElementById('pyramid').innerHTML = `
+    <svg class="pyr${selVal >= 0 ? ' sel' : ''}" viewBox="0 0 300 258" role="group" aria-label="Piramide dei valori">
+      <polygon class="hole" points="80,129 220,129 150,250"/>
+      ${TRI.map((t, i) => `<polygon class="tri t${i}${selVal === i ? ' on' : ''}" points="${t.pts}" data-v="${i}" tabindex="0" role="button" aria-label="${VALUES[i].name}"/>
+        <text class="kj${VALUES[i].kj.length > 1 ? ' small' : ''}" x="${t.c[0]}" y="${t.c[1]}">${VALUES[i].kj}</text>`).join('')}
+    </svg>`;
+  document.getElementById('vals').className = 'vals' + (selVal >= 0 ? ' sel' : '');
+  document.getElementById('vals').innerHTML = VALUES.map((v, i) => `
+    <div class="val${selVal === i ? ' on' : ''}">
+      <span class="mk" style="background:var(${['--hn-pink', '--hn-blue', '--hn-sky'][i]})"></span>
+      <div><div class="nm">${v.name}</div>
+      <button class="ed tx${D.values[v.k] ? '' : ' empty'}" type="button" data-ev="${v.k}">${nl(D.values[v.k]) || 'Tocca per scrivere cosa significa per te'}</button></div>
+    </div>`).join('');
+}
+document.getElementById('pyramid').addEventListener('click', e => {
+  const t = e.target.closest('[data-v]'); if (!t) return;
+  selVal = selVal === +t.dataset.v ? -1 : +t.dataset.v;
+  renderValues();
+});
+document.getElementById('vals').addEventListener('click', e => {
+  const b = e.target.closest('[data-ev]'); if (!b) return;
+  const v = VALUES.find(x => x.k === b.dataset.ev);
+  edit(v.name, D.values[v.k], t => { D.values[v.k] = t; saveData(); renderValues(); });
+});
+
+// ─── Missione ───────────────────────────────────────────────────────────
+function renderMission() {
+  const b = document.getElementById('mission');
+  b.classList.toggle('empty', !D.mission);
+  b.innerHTML = nl(D.mission) || 'Tocca per scrivere la tua missione';
+}
+document.getElementById('mission').addEventListener('click', () => edit('La mia missione', D.mission, t => { D.mission = t; saveData(); renderMission(); }));
+
+// ─── Linea della vita: sempre su 90 anni ────────────────────────────────
+const fmt = n => n.toFixed(1).replace('.', ',');
+function renderLife(profile) {
+  const age = ageFromBirth(profile?.nascita);
+  const sub = document.getElementById('life-sub');
+  if (!age) {
+    document.getElementById('life-pct').textContent = '–';
+    sub.innerHTML = 'Aggiungi la data di nascita nel profilo per vedere la linea. <a href="alimentazione.html?profilo=1#risultati">Apri il profilo</a>';
+    return;
+  }
+  const pct = Math.min(age / LIFE_YEARS * 100, 100);
+  document.getElementById('life-pct').textContent = fmt(pct) + '%';
+  sub.innerHTML = `${fmt(age)} anni vissuti · ${fmt(Math.max(LIFE_YEARS - age, 0))} davanti a te`;
+  requestAnimationFrame(() => {
+    document.getElementById('life-fill').style.width = pct + '%';
+    document.getElementById('life-dot').style.left = pct + '%';
+  });
+}
+
+// ─── Aree di vita (Saggi) ───────────────────────────────────────────────
+const chev = `<svg class="sec-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+const chevR = chev.replace('sec-chev', 'chev-r');
+function secHead(s, sub, which) {
+  return `<button class="sec-head" type="button" data-sec="${esc(s.id)}" data-w="${which}" aria-expanded="${open[which].has(s.id)}">
+    <span class="sec-ic">${icon(s.icon || 'star')}</span>
+    <span class="sec-t"><b>${esc(s.title)}</b><small>${sub}</small></span>
+    ${s.kanji ? `<span class="sec-kj" aria-hidden="true">${esc(s.kanji)}</span>` : ''}${chev}</button>`;
+}
+function areaRows(s, row) {
+  let grp = '', out = '';
+  s.areas.forEach((a, ai) => {
+    if ((a.group || '') !== grp) { grp = a.group || ''; if (grp) out += `<div class="area-grp">${esc(grp)}</div>`; }
+    out += row(a, ai);
+  });
+  return out;
+}
+function renderAree() {
+  const el = document.getElementById('aree');
+  if (!D.sections.length) { el.innerHTML = '<div class="dr-card dr-empty">Nessuna area di vita.</div>'; return; }
+  el.innerHTML = D.sections.map((s, si) => `
+    <section class="dr-card sec${open.dir.has(s.id) ? ' open' : ''}">
+      ${secHead(s, `${s.areas.length} ${s.areas.length === 1 ? 'area' : 'aree'}`, 'dir')}
+      <div class="sec-body">
+        <div class="sec-intro"><button class="ed${s.intro ? '' : ' empty'}" type="button" data-intro="${si}">${nl(s.intro) || 'Tocca per scrivere la direzione di quest’area'}</button></div>
+        ${areaRows(s, (a, ai) => `<button class="area" type="button" data-area="${si}:${ai}">
+          <span class="area-t"><b>${esc(a.name)}</b>${a.sub ? `<small>${esc(a.sub)}</small>` : ''}</span>${chevR}</button>`)}
+      </div>
+    </section>`).join('');
+}
+function toggle(e) {
+  const h = e.target.closest('.sec-head'); if (!h) return false;
+  const set = open[h.dataset.w], id = h.dataset.sec;
+  set.has(id) ? set.delete(id) : set.add(id);
+  h.closest('.sec').classList.toggle('open', set.has(id));
+  h.setAttribute('aria-expanded', String(set.has(id)));
+  return true;
+}
+document.getElementById('aree').addEventListener('click', e => {
+  if (toggle(e)) return;
+  const i = e.target.closest('[data-intro]');
+  if (i) { const s = D.sections[+i.dataset.intro]; return edit(s.title, s.intro, t => { s.intro = t; saveData(); renderAree(); }); }
+  const a = e.target.closest('[data-area]');
+  if (a) { const [si, ai] = a.dataset.area.split(':').map(Number); openArea(si, ai); }
+});
+
+/** Foglio dell'area: ragione e missione, entrambe modificabili. */
+function openArea(si, ai) {
+  const a = D.sections[si].areas[ai];
+  document.getElementById('ar-label').textContent = a.group ? `${a.group} · ${a.name}` : a.name;
+  const f = (k, lbl) => `<div><div class="ar-lbl">${lbl}</div><button class="ed${a[k] ? '' : ' empty'}" type="button" data-f="${k}">${nl(a[k]) || 'Tocca per scrivere'}</button></div>`;
+  const body = document.getElementById('ar-body');
+  body.innerHTML = f('ragione', 'Ragione') + f('missione', 'Missione');
+  body.onclick = e => {
+    const b = e.target.closest('[data-f]'); if (!b) return;
+    const k = b.dataset.f;
+    closeSheet(arOv);
+    edit(`${a.name} · ${k === 'ragione' ? 'Ragione' : 'Missione'}`, a[k], t => { a[k] = t; saveData(); openArea(si, ai); });
+  };
+  openSheet('ar-overlay');
+}
+
+// ─── Goals ──────────────────────────────────────────────────────────────
+function renderGoals() {
+  const el = document.getElementById('tab-goals');
+  if (!D.sections.length) { el.innerHTML = '<div class="dr-card dr-empty">Nessun goal.</div>'; return; }
+  el.innerHTML = D.sections.map(s => {
+    const nMac = s.areas.reduce((n, a) => n + (G.goals[a.id]?.macro.length || 0), 0);
+    const nMic = s.areas.reduce((n, a) => n + (G.goals[a.id]?.micro.length || 0), 0);
+    return `<section class="dr-card sec${open.goals.has(s.id) ? ' open' : ''}">
+      ${secHead(s, `${nMac} macro · ${nMic} micro`, 'goals')}
+      <div class="sec-body">${s.areas.map(a => {
+        const g = G.goals[a.id] || { macro: [], micro: [] };
+        return `<div class="g-area">
+          <div class="g-name">${a.group ? `<small>${esc(a.group)} · </small>` : ''}${esc(a.name)}</div>
+          <div class="g-lbl">Macro goal</div>
+          ${g.macro.length ? `<ul class="g-list">${g.macro.map((m, i) => `<li class="g-it"><span class="g-tag mac">${esc(m.n)}</span><button class="ed" type="button" data-g="${esc(a.id)}" data-k="macro" data-i="${i}">${esc(m.t)}</button></li>`).join('')}</ul>` : '<div class="g-none">Da definire</div>'}
+          <div class="g-lbl">Micro goal</div>
+          ${g.micro.length ? `<ul class="g-list">${g.micro.map((m, i) => `<li class="g-it"><span class="g-tag mic">${esc((m.m || []).join('·') || '—')}</span><button class="ed" type="button" data-g="${esc(a.id)}" data-k="micro" data-i="${i}">${esc(m.t)}</button></li>`).join('')}</ul>` : '<div class="g-none">Da definire</div>'}
+          <div class="g-add"><button type="button" data-add="macro" data-g="${esc(a.id)}">+ Macro</button><button type="button" data-add="micro" data-g="${esc(a.id)}">+ Micro</button></div>
+        </div>`;
+      }).join('')}</div>
+    </section>`;
+  }).join('');
+}
+/** Rinumera le macro (M1, M2…) e aggiorna i riferimenti dei micro dopo una cancellazione. */
+function renumber(g) {
+  const map = {};
+  g.macro.forEach((m, i) => { map[m.n] = 'M' + (i + 1); m.n = 'M' + (i + 1); });
+  g.micro.forEach(m => { m.m = (m.m || []).map(x => map[x]).filter(Boolean); });
+}
+document.getElementById('tab-goals').addEventListener('click', e => {
+  if (toggle(e)) return;
+  const add = e.target.closest('[data-add]');
+  if (add) {
+    const g = goalsOf(add.dataset.g);
+    if (add.dataset.add === 'macro') return edit('Nuovo macro goal', '', t => { if (!t) return; g.macro.push({ n: 'M' + (g.macro.length + 1), t }); saveGoals(); renderGoals(); });
+    return edit('Nuovo micro goal', '', (t, m) => { if (!t) return; g.micro.push({ m: m || [], t }); saveGoals(); renderGoals(); }, { macros: g.macro });
+  }
+  const b = e.target.closest('[data-k]'); if (!b) return;
+  const g = goalsOf(b.dataset.g), list = g[b.dataset.k], it = list[+b.dataset.i];
+  if (b.dataset.k === 'macro') {
+    edit(`Macro goal ${it.n} (svuota per togliere)`, it.t, t => { if (t) it.t = t; else { list.splice(+b.dataset.i, 1); renumber(g); } saveGoals(); renderGoals(); });
+  } else {
+    edit('Micro goal (svuota per togliere)', it.t, (t, m) => { if (t) { it.t = t; it.m = m; } else list.splice(+b.dataset.i, 1); saveGoals(); renderGoals(); }, { macros: g.macro, picked: it.m || [] });
+  }
+});
+
+// ─── Avvio ──────────────────────────────────────────────────────────────
+function renderAll() { renderValues(); renderMission(); renderAree(); renderGoals(); }
+renderAll();
+renderLife(null);
 
 waitForUser().then(async () => {
-  try { await loadAll(); } catch (e) { console.warn('obiettivi', e); }
-  Ob.init(document.getElementById('tab-obj'));
-  Oggi.init(document.getElementById('tab-oggi'));
-  loadCtx().then(() => { Ob.render(); Oggi.render(); }).catch(e => console.warn('obiettivi: dati', e));   // le sorgenti automatiche arrivano dopo
-});
+  const [d, o, p] = await Promise.all([getDoc(ref('data')), getDoc(ref('obiettivi')), getDoc(doc(db, 'users', auth.currentUser.uid, 'macros', 'profiles'))]);
+  const dd = d.exists() ? d.data() : {};
+  if (dd.v === 2) { D.values = dd.values || {}; D.mission = dd.mission || ''; D.sections = dd.sections || []; }
+  const od = o.exists() ? o.data() : {};
+  if (od.v === 2) G.goals = od.goals || {};
+  renderAll();
+  renderLife(p.exists() ? p.data().tdeeForm : null);
+}).catch(e => console.error('direction', e));

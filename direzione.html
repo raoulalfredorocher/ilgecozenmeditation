@@ -5,704 +5,182 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
   <meta name="apple-mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-  <meta name="apple-mobile-web-app-title" content="Il Geco Zen — Direzione"/>
+  <meta name="apple-mobile-web-app-title" content="Il Geco Zen — Direction"/>
   <meta name="theme-color" content="#FAF7F2"/>
   <link rel="manifest" href="manifest.json"/>
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png"/>
   <link rel="icon" type="image/png" href="assets/icons/favicon-48.png"/>
-  <title>Il Geco Zen — Direzione</title>
+  <title>Il Geco Zen — Direction</title>
   <script src="js/ui/theme-boot.js"></script>
   <link rel="stylesheet" href="styles/tokens.css"/>
   <link rel="stylesheet" href="styles/zen.css"/>
-  <link rel="stylesheet" href="styles/obiettivi.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"/>
   <style>
-    /* ── Direction: minimalismo giapponese ─────────────────────────────────
-       Molto vuoto, linee sottili, un solo accento (sakura) e il blu del geco.
-       Ogni testo è toccabile per essere modificato: niente icone di modifica. */
+    /* ── Direction: stile netto della Home (schede piatte, bordo sottile, Geist, blu e rosa del logo; chiaro e scuro dal tema) ── */
+    .zen-main { --hn-card: #FFFFFF; --hn-line: #E7E5E4; --hn-text: #0A0A0A; --hn-soft: #F5F5F4; --hn-blue: var(--geco-blue); --hn-pink: #E07C93; --hn-sky: #7FB2D9; }
+    :root[data-theme="dark"] .zen-main { --hn-card: #161618; --hn-line: #26262A; --hn-text: #F5F5F4; --hn-soft: #1E1E21; --hn-pink: #F0A6B5; --hn-sky: #8FBBDD; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .zen-main { --hn-card: #161618; --hn-line: #26262A; --hn-text: #F5F5F4; --hn-soft: #1E1E21; --hn-pink: #F0A6B5; --hn-sky: #8FBBDD; } }
 
-    .dir-main { gap: var(--space-8); }
+    .dr-main { gap: 12px; font-family: 'Geist', var(--font); }
+    .dr-tab { display: flex; flex-direction: column; gap: 12px; }
+    .dr-card { background: var(--hn-card); border: 1px solid var(--hn-line); border-radius: 12px; color: var(--hn-text); padding: 18px; }
+    .dr-eyebrow { font: 500 var(--fs-xs)/1 'Geist', var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+    .dr-tabs > button { font-family: 'Geist', var(--font); }
 
-    /* Pezzi toccabili: testo che si modifica con un tap */
-    .editable {
-      display: block; width: 100%; text-align: inherit;
-      background: none; border: 0; padding: 0; margin: 0; cursor: pointer;
-      color: inherit; font: inherit; letter-spacing: inherit;
-      border-radius: 10px;
-      transition: background-color .15s;
-    }
-    .editable:active { background: var(--surface); }
-    .editable.is-empty { color: var(--muted); opacity: .75; font-style: italic; }
+    /* Testi toccabili per modificarli */
+    .ed { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; color: inherit; font: inherit; border-radius: 8px; }
+    .ed:active { background: var(--hn-soft); }
+    .ed.empty { color: var(--muted); font-style: italic; }
 
-    /* ── Barra della vita ── */
-    .life { text-align: center; padding-top: var(--space-2); }
-    .life-eyebrow { margin-bottom: var(--space-3); }
-    .life-value {
-      font-size: 3.25rem; font-weight: 200; letter-spacing: -.04em; line-height: 1;
-      font-variant-numeric: tabular-nums; color: var(--text);
-    }
-    .life-value small { font-size: 1.25rem; font-weight: 300; color: var(--muted); margin-left: 2px; letter-spacing: 0; }
-    .life-note { font-size: var(--fs-xs); opacity: .8; }
-    .life-sub { margin-top: var(--space-2); font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
-    .life-track {
-      position: relative; height: 4px; border-radius: 2px;
-      background: var(--border); margin: var(--space-6) 0 var(--space-3);
-    }
-    .life-fill {
-      position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 2px;
-      background: linear-gradient(90deg, var(--geco-sky), var(--geco-blue));
-      transition: width .9s var(--ease);
-    }
-    .life-dot {
-      position: absolute; top: 50%; left: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px;
-      border-radius: 50%; background: var(--sakura); border: 3px solid var(--bg);
-      box-shadow: 0 0 0 1px var(--sakura);
-      transition: left .9s var(--ease);
-    }
-    .life-scale {
-      display: flex; justify-content: space-between;
-      font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums;
-    }
-
-    /* ── Bussola dei valori ── */
-    .compass-card { text-align: center; }
-    .compass-card .zen-eyebrow { margin-bottom: var(--space-4); }
-    .compass {
-      position: relative; width: 100%; max-width: 340px; aspect-ratio: 1 / 1; margin: 0 auto;
-      display: grid; grid-template: 1fr 1fr 1fr / 1fr 1fr 1fr;
-    }
-    .compass-rings { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-    .compass-rings .ring-line { fill: none; stroke: var(--border); stroke-width: .8; }
-    .compass-rings .ring-soft { fill: var(--geco-mist); stroke: none; opacity: .55; }
-    .compass-rings .cross { stroke: var(--border); stroke-width: .8; }
-    .compass-rings .needle { fill: var(--sakura); }
-    .compass-pt {
-      position: relative; z-index: 1; align-self: center; justify-self: center;
-      padding: var(--space-2) var(--space-3); min-width: 0; max-width: 100%;
-    }
-    .compass-pt.n { grid-area: 1 / 2; }
-    .compass-pt.w { grid-area: 2 / 1; }
-    .compass-pt.e { grid-area: 2 / 3; }
-    .compass-pt.s { grid-area: 3 / 2; }
-    .compass-pt .dir {
-      display: block; font-size: .625rem; letter-spacing: .24em; text-transform: uppercase;
-      color: var(--cat-label); margin-bottom: 2px;
-    }
-    .compass-pt .val {
-      display: block; font-family: var(--font-serif); font-size: var(--fs-lg); font-weight: 500;
-      color: var(--text); overflow-wrap: anywhere; line-height: 1.25;
-    }
-
-    .mission { margin-top: var(--space-6); padding: 0 var(--space-2); }
-    .mission .zen-eyebrow { margin-bottom: var(--space-3); }
-    .mission-text {
-      font-family: var(--font-serif); font-style: italic; font-size: var(--fs-md);
-      line-height: 1.7; color: var(--text); padding: var(--space-3) var(--space-4);
-      border-left: 2px solid var(--sakura); text-align: left; border-radius: 0 12px 12px 0;
-    }
-
-    /* ── Sezioni ── */
-    .sections { display: flex; flex-direction: column; gap: var(--space-3); }
-    .sec { background: var(--card); border: .5px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm); }
-    .sec-head {
-      display: flex; align-items: center; gap: var(--space-3); width: 100%;
-      padding: var(--space-4) var(--space-4) var(--space-3); background: none; border: 0; cursor: pointer; text-align: left;
-    }
-    .sec-head:active { background: var(--surface); }
-    .sec-ico { width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center; flex-shrink: 0; }
-    .sec-ico.blue   { background: var(--geco-mist);   color: var(--geco-blue); }
-    .sec-ico.sakura { background: var(--sakura-soft); color: color-mix(in srgb, var(--sakura) 70%, var(--bark)); }
-    .sec-title { flex: 1; min-width: 0; font-size: var(--fs-lg); font-weight: 600; letter-spacing: -.01em; }
-    .sec-count { font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
-    .sec-chev { width: 18px; height: 18px; color: var(--muted); flex-shrink: 0; transition: transform .3s var(--ease); }
-    .sec.open .sec-chev { transform: rotate(180deg); }
-
-    .sec-goal { padding: 0 var(--space-4) var(--space-4); }
-    .sec-goal .editable { padding: var(--space-2) var(--space-3); font-size: var(--fs-sm); line-height: 1.6; color: var(--muted); }
-    .sec-goal .editable:not(.is-empty) { color: var(--text); }
-    .sec-goal .lbl { display: block; font-size: .625rem; letter-spacing: .2em; text-transform: uppercase; color: var(--cat-label); margin-bottom: 2px; font-style: normal; }
-
-    .sec-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s var(--ease); }
-    .sec.open .sec-body { grid-template-rows: 1fr; }
-    .sec-body > div { overflow: hidden; min-height: 0; }
-    .area { padding: var(--space-4); border-top: .5px solid var(--border); }
-    .area-name { font-size: var(--fs-md); font-weight: 600; letter-spacing: -.005em; padding: 2px var(--space-2); margin-bottom: var(--space-2); }
-    .area-lbl { display: block; padding: 0 var(--space-3); font-size: .625rem; letter-spacing: .2em; text-transform: uppercase; color: var(--sakura); font-weight: 600; margin-bottom: 2px; }
-    .area-text {
-      font-family: var(--font-serif); font-style: italic; font-size: var(--fs-md); line-height: 1.7;
-      padding: var(--space-2) var(--space-3); white-space: pre-wrap; overflow-wrap: anywhere;
-    }
-    .area-text.is-empty { font-family: var(--font); font-size: var(--fs-sm); }
-
-    .sec-actions { display: flex; gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-4); border-top: .5px solid var(--border); background: var(--surface); }
-    .sec-actions button {
-      flex: 1; min-height: 38px; border-radius: 999px; border: .5px solid var(--border); background: var(--card);
-      color: var(--muted); font-size: var(--fs-sm); cursor: pointer;
-    }
-    .sec-actions button:active { transform: scale(.97); color: var(--text); }
-    .sec-actions button:disabled { opacity: .35; pointer-events: none; }
-
-    /* ── Foglio di modifica ── */
-    .edit-sheet-body { display: flex; flex-direction: column; gap: var(--space-4); }
-    .edit-sheet-body textarea { min-height: 56px; }
-
-    .dir-footer { text-align: center; font-size: var(--fs-xs); letter-spacing: .12em; color: var(--muted); }
-    .dir-footer a { color: var(--geco-blue); }
-
-    /* ── Stile "La mia storia": schede con sfumatura, barretta colorata, serif e numeri grandi ── */
-    .life, .compass-card, .sec, .mission-card {
-      position: relative; overflow: hidden; border: .5px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
-      background: linear-gradient(120deg, color-mix(in srgb, var(--t, var(--geco-blue)) 17%, var(--card)), var(--card) 74%);
-    }
-    .life::before, .compass-card::before, .sec::before, .mission-card::before {
-      content: ''; position: absolute; left: 0; top: 16px; bottom: 16px; width: 4px; border-radius: 0 4px 4px 0; background: var(--t, var(--geco-blue)); z-index: 1;
-    }
-    .dir-main { gap: var(--space-4); }
-
-    /* Barra della vita */
-    .life { --t: var(--geco-blue); padding: var(--space-6) var(--space-5) var(--space-5) calc(var(--space-5) + 6px); text-align: left; }
-    .life-eyebrow { margin-bottom: var(--space-2); }
-    .life-value { font: 300 4.25rem/1 var(--font-serif); letter-spacing: -.05em; }
-    .life-value small { font: 300 1.5rem var(--font-serif); color: var(--geco-blue); }
-    .life-sub { font-family: var(--font-serif); font-style: italic; font-size: var(--fs-md); line-height: 1.5; }
-    .life-track { height: 5px; margin: var(--space-5) 0 var(--space-2); background: color-mix(in srgb, var(--geco-blue) 14%, var(--surface)); }
-
-    /* Bussola dei valori */
-    .compass-card { --t: var(--sakura); padding: var(--space-5) var(--space-4) var(--space-5) calc(var(--space-4) + 6px); }
-    .compass-card .zen-eyebrow { text-align: left; padding-left: var(--space-2); }
-    .compass-rings .ring-soft { fill: color-mix(in srgb, var(--sakura) 12%, var(--geco-mist)); opacity: .8; }
-    .compass-rings .ring-line, .compass-rings .cross { stroke: color-mix(in srgb, var(--sakura) 40%, var(--border)); }
-    .compass-pt .dir { font: 300 .8125rem var(--font-serif); letter-spacing: .3em; color: var(--sakura); }
-    .compass-pt .val { font: 600 var(--fs-lg)/1.25 var(--font-serif); letter-spacing: -.01em; }
+    /* Piramide dei valori: tre triangoli */
+    .pyr { display: block; width: 100%; max-width: 300px; margin: 4px auto 6px; overflow: visible; }
+    .pyr .tri { cursor: pointer; stroke: var(--hn-card); stroke-width: 3; stroke-linejoin: round; transition: opacity .2s, transform .25s var(--ease); transform-box: fill-box; transform-origin: center; }
+    .pyr .tri.t0 { fill: var(--hn-pink); } .pyr .tri.t1 { fill: var(--hn-blue); } .pyr .tri.t2 { fill: var(--hn-sky); }
+    .pyr.sel .tri { opacity: .35; } .pyr.sel .tri.on { opacity: 1; }
+    .pyr .tri:active { transform: scale(.97); }
+    .pyr .kj { font: 500 20px/1 'Geist', var(--font); fill: #FFFFFF; pointer-events: none; text-anchor: middle; dominant-baseline: central; }
+    .pyr .kj.small { font-size: 15px; }
+    .pyr .hole { fill: var(--hn-soft); stroke: var(--hn-line); stroke-width: 1; }
+    .vals { display: flex; flex-direction: column; margin-top: 6px; }
+    .val { display: grid; grid-template-columns: 14px 1fr; gap: 10px; padding: 12px 0; border-top: 1px solid var(--hn-line); transition: opacity .2s; }
+    .val .mk { width: 12px; height: 11px; margin-top: 3px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+    .val .nm { font: 600 var(--fs-md)/1.2 'Geist', var(--font); letter-spacing: -.01em; margin-bottom: 4px; }
+    .val .tx { font: 400 var(--fs-sm)/1.55 'Geist', var(--font); color: var(--hn-text); opacity: .85; }
+    .vals.sel .val:not(.on) { opacity: .4; }
 
     /* Missione */
-    .mission { margin-top: var(--space-5); padding: var(--space-4) var(--space-4) 0; border-top: .5px solid var(--border); position: relative; }
-    .mission::before { content: '“'; position: absolute; left: var(--space-2); top: -6px; font: 200 4.5rem/1 var(--font-serif); color: var(--sakura); opacity: .5; pointer-events: none; }
-    .mission .zen-eyebrow { padding-left: var(--space-8); }
-    .mission-text { font-size: 1.1875rem; line-height: 1.6; border-left: 0; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-8); }
+    .mis .ed { font: 400 1.0625rem/1.55 'Geist', var(--font); letter-spacing: -.01em; }
 
-    /* Aree di vita: schede numerate */
-    .sections { counter-reset: sec; }
-    .sec { --t: var(--sakura); counter-increment: sec; }
-    .sec:has(.sec-ico.blue) { --t: var(--geco-blue); }
-    .sec::after { display: none !important; content: counter(sec, decimal-leading-zero); position: absolute; right: var(--space-4); top: 4px; font: 200 2.75rem/1 var(--font-serif); letter-spacing: -.05em; color: var(--t); opacity: .22; pointer-events: none; }
-    .sec-head { padding-left: calc(var(--space-4) + 4px); padding-right: 64px; }
-    .sec-title { font: 600 1.25rem/1.25 var(--font-serif); letter-spacing: -.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .sec-head { position: relative; padding-bottom: var(--space-5); }
-    .sec-count { position: absolute; left: calc(var(--space-4) + 4px + 40px + var(--space-3)); top: 50px; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; }
-    .sec-count::after { content: ' aree'; }
-    .sec-chev { position: absolute; right: var(--space-4); top: 54px; }
-    .sec-ico { background: color-mix(in srgb, var(--t) 20%, var(--card)); color: var(--t); }
-    .sec-goal { padding-left: calc(var(--space-4) + 4px); }
-    .area { border-top: .5px solid color-mix(in srgb, var(--t) 22%, var(--border)); }
-    .area-name { font-family: var(--font-serif); font-size: var(--fs-lg); }
-    .area-lbl { color: var(--t); }
-    .sec-actions { background: color-mix(in srgb, var(--t) 7%, var(--surface)); }
+    /* Linea della vita */
+    .life-row { display: flex; align-items: baseline; gap: 10px; }
+    .life-row b { font: 500 2.5rem/1 'Geist', var(--font); letter-spacing: -.04em; }
+    .life-row span { font: 400 var(--fs-md) 'Geist', var(--font); color: var(--muted); }
+    .life-track { position: relative; height: 4px; border-radius: 2px; background: var(--hn-line); margin: 16px 0 8px; }
+    .life-fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 2px; background: var(--hn-blue); transition: width .9s var(--ease); }
+    .life-dot { position: absolute; top: 50%; left: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--hn-pink); border: 2px solid var(--hn-card); transition: left .9s var(--ease); }
+    .life-scale { display: flex; justify-content: space-between; font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+    .life-sub { margin-top: 10px; font-size: var(--fs-sm); color: var(--muted); line-height: 1.5; }
+    .life-sub a { color: var(--hn-blue); }
 
-    /* Bussola: i punti cardinali stanno fuori dal cerchio, i valori su pulsanti che coprono le linee */
-    .compass { max-width: 360px; box-sizing: border-box; padding-inline: 24px; }
-    .compass-rings { inset: 12%; width: 76%; height: 76%; }
-    .compass-pt { position: static; padding: 0; }
-    .compass-pt .dir { position: absolute; margin: 0; font: 300 .75rem var(--font-serif); letter-spacing: .28em; white-space: nowrap; }
-    .compass-pt.n .dir { top: 4px; left: 50%; transform: translateX(-50%); }
-    .compass-pt.s .dir { bottom: 4px; left: 50%; transform: translateX(-50%); }
-    .compass-pt.w .dir { left: 0; top: 50%; writing-mode: vertical-rl; transform: translateY(-50%) rotate(180deg); }
-    .compass-pt.e .dir { right: 0; top: 50%; writing-mode: vertical-rl; transform: translateY(-50%); }
-    .compass-pt .val {
-      position: relative; z-index: 2; max-width: 100%; text-align: center; font-size: var(--fs-md);
-      padding: 7px 14px; border-radius: 999px; background: var(--card);
-      border: .5px solid color-mix(in srgb, var(--sakura) 45%, var(--border)); box-shadow: var(--shadow-sm);
-    }
-    /* I valori si leggono per intero: niente puntini di sospensione, se serve vanno a capo */
-    .compass-pt .val { white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
-    .compass-pt.w .val, .compass-pt.e .val { max-width: 100%; font-size: .76rem; padding: 7px 9px; }
-    .compass-pt.n .val, .compass-pt.s .val { max-width: 170px; }
-    .compass-rings .tick { stroke: color-mix(in srgb, var(--sakura) 55%, var(--border)); stroke-width: .35; }
-    .compass-rings .tick.major { stroke-width: .7; stroke: var(--sakura); }
-    .compass-rings .needle-n { fill: var(--sakura); }
-    .compass-rings .needle-s { fill: color-mix(in srgb, var(--muted) 55%, var(--card)); }
-    .compass-rings .pivot { fill: var(--card); stroke: var(--sakura); stroke-width: .9; }
-    .compass-rings .pivot-in { fill: var(--sakura); }
-    .compass-rings .needle-g { transform-origin: 50px 50px; animation: needle-settle 2.4s cubic-bezier(.3,.7,.4,1) both; }
-    @keyframes needle-settle { 0% { transform: rotate(-38deg); } 22% { transform: rotate(21deg); } 44% { transform: rotate(-11deg); } 64% { transform: rotate(5deg); } 82% { transform: rotate(-2deg); } 100% { transform: rotate(0); } }
-    @media (prefers-reduced-motion: reduce) { .compass-rings .needle-g { animation: none; } }
-    .life-link { display: inline-block; margin-top: var(--space-3); font-size: var(--fs-sm); color: var(--geco-blue); text-decoration: none; font-weight: 600; }
-    .vp-search { margin-bottom: var(--space-3); }
-    .vp-group { margin-top: var(--space-4); }
-    .vp-group h4 { margin: 0 0 var(--space-2); font: 400 .6875rem var(--font); letter-spacing: .2em; text-transform: uppercase; color: var(--cat-label); }
-    .vp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .vp-chip { height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--surface); color: var(--text); font: 500 var(--fs-sm) var(--font); cursor: pointer; }
-    .vp-chip[aria-pressed="true"] { background: var(--text); color: var(--bg); }
-    .vp-chip.used { opacity: .4; }
-    .vp-custom { display: flex; gap: var(--space-2); }
-    .vp-custom .input { flex: 1; min-width: 0; }
-    .compass-pt.w .val { margin-left: auto; } .compass-pt.e .val { margin-right: auto; }
-    .compass-pt.n .val, .compass-pt.s .val { margin: 0 auto; }
-    .compass-pt.n { align-self: end; } .compass-pt.s { align-self: start; }
-    .compass-pt.w { justify-self: end; } .compass-pt.e { justify-self: start; }
+    /* Aree di vita e Goals: una scheda per Saggio */
+    .sec { padding: 0; overflow: hidden; }
+    .sec-head { display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px; background: none; border: 0; cursor: pointer; text-align: left; color: inherit; font: inherit; }
+    .sec-head:active { background: var(--hn-soft); }
+    .sec-ic { color: var(--hn-blue); display: inline-flex; flex-shrink: 0; }
+    .sec:nth-child(even) .sec-ic { color: var(--hn-pink); }
+    .sec-ic .icon { width: 22px; height: 22px; stroke-width: 1.6; }
+    .sec-t { flex: 1; min-width: 0; }
+    .sec-t b { display: block; font: 500 1rem/1.25 'Geist', var(--font); letter-spacing: -.015em; }
+    .sec-t small { display: block; margin-top: 3px; font-size: var(--fs-xs); color: var(--muted); }
+    .sec-kj { font: 400 1.125rem/1 'Geist', var(--font); color: var(--muted); opacity: .7; }
+    .sec-chev { width: 18px; height: 18px; color: var(--muted); flex-shrink: 0; transition: transform .25s var(--ease); }
+    .sec.open .sec-chev { transform: rotate(180deg); }
+    .sec-body { display: none; border-top: 1px solid var(--hn-line); }
+    .sec.open .sec-body { display: block; }
+    .sec-intro { padding: 14px 16px; font: 400 var(--fs-sm)/1.6 'Geist', var(--font); }
+    .area { display: flex; align-items: center; gap: 10px; width: 100%; padding: 13px 16px; border: 0; border-top: 1px solid var(--hn-line); background: none; cursor: pointer; text-align: left; color: inherit; font: inherit; }
+    .area:active { background: var(--hn-soft); }
+    .area-t { flex: 1; min-width: 0; }
+    .area-t b { display: block; font: 500 var(--fs-md)/1.3 'Geist', var(--font); }
+    .area-t small { display: block; margin-top: 2px; font-size: var(--fs-xs); color: var(--muted); line-height: 1.4; }
+    .area-grp { padding: 12px 16px 0; border-top: 1px solid var(--hn-line); font: 500 var(--fs-xs)/1 'Geist', var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    .area-grp + .area { border-top: 0; }
+    .area .chev-r { width: 16px; height: 16px; color: var(--muted); transform: rotate(-90deg); flex-shrink: 0; }
+
+    /* Goals */
+    .g-area { padding: 14px 16px 16px; border-top: 1px solid var(--hn-line); }
+    .g-area:first-child { border-top: 0; }
+    .g-name { font: 600 var(--fs-md)/1.3 'Geist', var(--font); letter-spacing: -.01em; margin-bottom: 10px; }
+    .g-name small { font-weight: 400; color: var(--muted); }
+    .g-lbl { font: 500 .6875rem/1 'Geist', var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 12px 0 6px; }
+    .g-lbl:first-of-type { margin-top: 0; }
+    .g-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+    .g-it { display: grid; grid-template-columns: 42px 1fr; gap: 10px; align-items: start; }
+    .g-it .ed { padding: 5px 4px; font: 400 var(--fs-sm)/1.5 'Geist', var(--font); }
+    .g-tag { justify-self: start; margin-top: 6px; min-width: 26px; height: 18px; padding: 0 5px; border-radius: 4px; display: inline-grid; place-items: center; font: 600 .625rem/1 'Geist', var(--font); letter-spacing: .02em; white-space: nowrap; }
+    .g-tag.mac { background: color-mix(in srgb, var(--hn-blue) 14%, transparent); color: var(--hn-blue); }
+    .g-tag.mic { background: color-mix(in srgb, var(--hn-pink) 18%, transparent); color: color-mix(in srgb, var(--hn-pink) 75%, var(--hn-text)); }
+    .g-none { font-size: var(--fs-sm); color: var(--muted); font-style: italic; padding: 4px 0; }
+    .g-add { display: flex; gap: 8px; margin-top: 12px; }
+    .g-add button { flex: 1; min-height: 34px; border-radius: 8px; border: 1px dashed var(--hn-line); background: none; color: var(--muted); font: 500 var(--fs-sm) 'Geist', var(--font); cursor: pointer; }
+    .g-add button:active { background: var(--hn-soft); }
+
+    /* Fogli */
+    .sheet-body { display: flex; flex-direction: column; gap: 14px; }
+    .sheet-body textarea { min-height: 56px; }
+    .ar-lbl { font: 500 var(--fs-xs)/1 'Geist', var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+    .ar-sheet .ed { font: 400 var(--fs-md)/1.6 'Geist', var(--font); white-space: pre-wrap; padding: 4px; }
+    .ar-scroll { max-height: 62vh; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding-bottom: 8px; }
+    .mac-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+    .mac-pick button { height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--hn-line); background: none; color: var(--text); font: 500 var(--fs-sm) 'Geist', var(--font); cursor: pointer; }
+    .mac-pick button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: transparent; }
+    .dr-empty { text-align: center; color: var(--muted); font-size: var(--fs-sm); padding: 24px 8px; }
   </style>
 </head>
-<body class="zen zen-native" data-title="Direzione" data-back="index.html">
+<body class="zen zen-native" data-title="Direction" data-back="index.html">
   <script type="module" src="js/core/auth-guard.js"></script>
   <script type="module" src="js/ui/shell.js"></script>
 
-  <main class="zen-main dir-main">
-    <div class="segmented ob-tabs" role="group" aria-label="Sezioni di Direzione">
-      <button type="button" data-otab="dir" aria-pressed="true">Direzione</button>
-      <button type="button" data-otab="obj" aria-pressed="false">Obiettivi</button>
-      <button type="button" data-otab="oggi" aria-pressed="false">Oggi</button>
+  <main class="zen-main dr-main">
+    <div class="segmented dr-tabs" role="group" aria-label="Sezioni di Direction">
+      <button type="button" data-tab="dir" aria-pressed="true">Direction</button>
+      <button type="button" data-tab="goals" aria-pressed="false">Goals</button>
     </div>
-    <div id="tab-dir" class="dir-main" style="display:flex;flex-direction:column;gap:var(--space-8)">
 
-    <!-- ── Barra della vita ── -->
-    <section class="life" aria-label="Barra della vita">
-      <div class="zen-eyebrow life-eyebrow">Barra della vita</div>
-      <div class="life-value" id="life-value">0<small>%</small></div>
-      <div class="life-sub" id="life-sub"></div>
-      <div class="life-track" role="img" aria-label="Avanzamento della vita">
-        <div class="life-fill" id="life-fill"></div>
-        <div class="life-dot" id="life-dot"></div>
-      </div>
-      <div class="life-scale"><span>0</span><span></span><span></span><span></span></div>
-      <a class="life-link" href="alimentazione.html?profilo=1#risultati">Cambia la data di nascita nel profilo ›</a>
-    </section>
+    <div id="tab-dir" class="dr-tab">
+      <section class="dr-card" aria-label="Valori">
+        <div class="dr-eyebrow">I miei valori</div>
+        <div id="pyramid"></div>
+        <div class="vals" id="vals"></div>
+      </section>
 
-    <!-- ── Bussola dei valori ── -->
-    <section class="compass-card" aria-label="Bussola dei valori">
-      <div class="zen-eyebrow">Bussola dei valori</div>
-      <div class="compass">
-        <svg class="compass-rings" viewBox="0 0 100 100" aria-hidden="true">
-          <circle class="ring-soft" cx="50" cy="50" r="46"/>
-          <circle class="ring-line" cx="50" cy="50" r="46"/>
-          <circle class="ring-line" cx="50" cy="50" r="30"/>
-          <g><line x1="50.00" y1="8.20" x2="50.00" y2="4.00" class="tick major"/><line x1="53.89" y1="5.57" x2="54.01" y2="4.18" class="tick"/><line x1="57.74" y1="6.08" x2="57.99" y2="4.70" class="tick"/><line x1="61.54" y1="6.92" x2="61.91" y2="5.57" class="tick"/><line x1="65.25" y1="8.09" x2="65.73" y2="6.77" class="tick"/><line x1="68.85" y1="9.58" x2="69.44" y2="8.31" class="tick"/><line x1="71.60" y1="12.59" x2="73.00" y2="10.16" class="tick"/><line x1="75.58" y1="13.47" x2="76.38" y2="12.32" class="tick"/><line x1="78.67" y1="15.83" x2="79.57" y2="14.76" class="tick"/><line x1="81.54" y1="18.46" x2="82.53" y2="17.47" class="tick"/><line x1="84.17" y1="21.33" x2="85.24" y2="20.43" class="tick"/><line x1="86.53" y1="24.42" x2="87.68" y2="23.62" class="tick"/><line x1="87.41" y1="28.40" x2="89.84" y2="27.00" class="tick"/><line x1="90.42" y1="31.15" x2="91.69" y2="30.56" class="tick"/><line x1="91.91" y1="34.75" x2="93.23" y2="34.27" class="tick"/><line x1="93.08" y1="38.46" x2="94.43" y2="38.09" class="tick"/><line x1="93.92" y1="42.26" x2="95.30" y2="42.01" class="tick"/><line x1="94.43" y1="46.11" x2="95.82" y2="45.99" class="tick"/><line x1="91.80" y1="50.00" x2="96.00" y2="50.00" class="tick major"/><line x1="94.43" y1="53.89" x2="95.82" y2="54.01" class="tick"/><line x1="93.92" y1="57.74" x2="95.30" y2="57.99" class="tick"/><line x1="93.08" y1="61.54" x2="94.43" y2="61.91" class="tick"/><line x1="91.91" y1="65.25" x2="93.23" y2="65.73" class="tick"/><line x1="90.42" y1="68.85" x2="91.69" y2="69.44" class="tick"/><line x1="87.41" y1="71.60" x2="89.84" y2="73.00" class="tick"/><line x1="86.53" y1="75.58" x2="87.68" y2="76.38" class="tick"/><line x1="84.17" y1="78.67" x2="85.24" y2="79.57" class="tick"/><line x1="81.54" y1="81.54" x2="82.53" y2="82.53" class="tick"/><line x1="78.67" y1="84.17" x2="79.57" y2="85.24" class="tick"/><line x1="75.58" y1="86.53" x2="76.38" y2="87.68" class="tick"/><line x1="71.60" y1="87.41" x2="73.00" y2="89.84" class="tick"/><line x1="68.85" y1="90.42" x2="69.44" y2="91.69" class="tick"/><line x1="65.25" y1="91.91" x2="65.73" y2="93.23" class="tick"/><line x1="61.54" y1="93.08" x2="61.91" y2="94.43" class="tick"/><line x1="57.74" y1="93.92" x2="57.99" y2="95.30" class="tick"/><line x1="53.89" y1="94.43" x2="54.01" y2="95.82" class="tick"/><line x1="50.00" y1="91.80" x2="50.00" y2="96.00" class="tick major"/><line x1="46.11" y1="94.43" x2="45.99" y2="95.82" class="tick"/><line x1="42.26" y1="93.92" x2="42.01" y2="95.30" class="tick"/><line x1="38.46" y1="93.08" x2="38.09" y2="94.43" class="tick"/><line x1="34.75" y1="91.91" x2="34.27" y2="93.23" class="tick"/><line x1="31.15" y1="90.42" x2="30.56" y2="91.69" class="tick"/><line x1="28.40" y1="87.41" x2="27.00" y2="89.84" class="tick"/><line x1="24.42" y1="86.53" x2="23.62" y2="87.68" class="tick"/><line x1="21.33" y1="84.17" x2="20.43" y2="85.24" class="tick"/><line x1="18.46" y1="81.54" x2="17.47" y2="82.53" class="tick"/><line x1="15.83" y1="78.67" x2="14.76" y2="79.57" class="tick"/><line x1="13.47" y1="75.58" x2="12.32" y2="76.38" class="tick"/><line x1="12.59" y1="71.60" x2="10.16" y2="73.00" class="tick"/><line x1="9.58" y1="68.85" x2="8.31" y2="69.44" class="tick"/><line x1="8.09" y1="65.25" x2="6.77" y2="65.73" class="tick"/><line x1="6.92" y1="61.54" x2="5.57" y2="61.91" class="tick"/><line x1="6.08" y1="57.74" x2="4.70" y2="57.99" class="tick"/><line x1="5.57" y1="53.89" x2="4.18" y2="54.01" class="tick"/><line x1="8.20" y1="50.00" x2="4.00" y2="50.00" class="tick major"/><line x1="5.57" y1="46.11" x2="4.18" y2="45.99" class="tick"/><line x1="6.08" y1="42.26" x2="4.70" y2="42.01" class="tick"/><line x1="6.92" y1="38.46" x2="5.57" y2="38.09" class="tick"/><line x1="8.09" y1="34.75" x2="6.77" y2="34.27" class="tick"/><line x1="9.58" y1="31.15" x2="8.31" y2="30.56" class="tick"/><line x1="12.59" y1="28.40" x2="10.16" y2="27.00" class="tick"/><line x1="13.47" y1="24.42" x2="12.32" y2="23.62" class="tick"/><line x1="15.83" y1="21.33" x2="14.76" y2="20.43" class="tick"/><line x1="18.46" y1="18.46" x2="17.47" y2="17.47" class="tick"/><line x1="21.33" y1="15.83" x2="20.43" y2="14.76" class="tick"/><line x1="24.42" y1="13.47" x2="23.62" y2="12.32" class="tick"/><line x1="28.40" y1="12.59" x2="27.00" y2="10.16" class="tick"/><line x1="31.15" y1="9.58" x2="30.56" y2="8.31" class="tick"/><line x1="34.75" y1="8.09" x2="34.27" y2="6.77" class="tick"/><line x1="38.46" y1="6.92" x2="38.09" y2="5.57" class="tick"/><line x1="42.26" y1="6.08" x2="42.01" y2="4.70" class="tick"/><line x1="46.11" y1="5.57" x2="45.99" y2="4.18" class="tick"/></g>
-          <line class="cross" x1="50" y1="8" x2="50" y2="92"/>
-          <line class="cross" x1="8" y1="50" x2="92" y2="50"/>
-          <g class="needle-g">
-            <polygon class="needle-n" points="50,23 55.5,50 44.5,50"/>
-            <polygon class="needle-s" points="50,77 55.5,50 44.5,50"/>
-          </g>
-          <circle class="pivot" cx="50" cy="50" r="3.2"/>
-          <circle class="pivot-in" cx="50" cy="50" r="1.2"/>
-        </svg>
-        <button class="editable compass-pt n" type="button" data-compass="north"><span class="dir">Nord</span><span class="val" id="compass-north"></span></button>
-        <button class="editable compass-pt w" type="button" data-compass="west"><span class="dir">Ovest</span><span class="val" id="compass-west"></span></button>
-        <button class="editable compass-pt e" type="button" data-compass="east"><span class="dir">Est</span><span class="val" id="compass-east"></span></button>
-        <button class="editable compass-pt s" type="button" data-compass="south"><span class="dir">Sud</span><span class="val" id="compass-south"></span></button>
-      </div>
+      <section class="dr-card mis" aria-label="Missione">
+        <div class="dr-eyebrow">La mia missione</div>
+        <button class="ed" type="button" id="mission"></button>
+      </section>
 
-      <div class="mission">
-        <div class="zen-eyebrow">La mia missione</div>
-        <button class="editable mission-text" id="mission-text" type="button"></button>
-      </div>
-    </section>
+      <section class="dr-card" aria-label="Linea della vita">
+        <div class="dr-eyebrow">Linea della vita</div>
+        <div class="life-row"><b id="life-pct">–</b><span id="life-of">su 90 anni</span></div>
+        <div class="life-track" role="img" aria-label="Avanzamento della vita su 90 anni"><div class="life-fill" id="life-fill"></div><div class="life-dot" id="life-dot"></div></div>
+        <div class="life-scale"><span>0</span><span>30</span><span>60</span><span>90 anni</span></div>
+        <div class="life-sub" id="life-sub"></div>
+      </section>
 
-    <!-- ── Sezioni (renderizzate da JS) ── -->
-    <section class="zen-section" aria-label="Aree di vita">
-      <div class="zen-eyebrow" style="text-align:center">Aree di vita</div>
-      <div class="sections" id="sections-container"></div>
-    </section>
-
-    <div class="dir-footer">
-      <a href="https://www.ilgecozen.it" target="_blank" rel="noopener">www.ilgecozen.it</a> · Il Geco Zen
+      <div class="dr-eyebrow" style="margin:8px 0 0">Aree di vita</div>
+      <div class="dr-tab" id="aree"></div>
     </div>
-    </div>
-    <div id="tab-obj" hidden></div>
-    <div id="tab-oggi" hidden></div>
+
+    <div id="tab-goals" class="dr-tab" hidden></div>
   </main>
-  <script type="module" src="js/pages/direzione/main.js"></script>
 
-  <!-- ── Foglio di modifica ── -->
-  <div class="zen-sheet-overlay" id="edit-overlay">
-    <div class="zen-sheet" role="dialog" aria-modal="true" aria-labelledby="edit-label">
+  <!-- Foglio di modifica di un testo -->
+  <div class="zen-sheet-overlay" id="ed-overlay">
+    <div class="zen-sheet" role="dialog" aria-modal="true" aria-labelledby="ed-label">
       <div class="zen-sheet-handle"></div>
-      <div class="zen-sheet-title" id="edit-label">Modifica</div>
-      <div class="edit-sheet-body">
-        <textarea class="input" id="edit-input" rows="4"></textarea>
+      <div class="zen-sheet-title" id="ed-label">Modifica</div>
+      <div class="sheet-body">
+        <textarea class="input" id="ed-input" rows="4"></textarea>
+        <div class="mac-pick" id="ed-macros" hidden></div>
         <div class="grid-2">
-          <button class="btn" type="button" id="edit-cancel">Annulla</button>
-          <button class="btn accent" type="button" id="edit-save">Salva</button>
+          <button class="btn" type="button" id="ed-cancel">Annulla</button>
+          <button class="btn accent" type="button" id="ed-save">Salva</button>
         </div>
       </div>
     </div>
   </div>
 
-  <script type="module">
-    /* Direzione (scheda principale): barra della vita, bussola dei valori e sezioni con obiettivo e aree.
-       Dati in users/{uid}/direction/data; le schede Obiettivi e Oggi sono in js/pages/direzione/. */
-    import { waitForAuth } from './js/core/db.js';
-    import {
-      doc, getDoc, setDoc,
-    } from './js/core/firestore.js';
-    import { db as _db, auth as _auth } from './js/core/firebase.js';
-    import { icon } from './js/ui/icons.js';
-    import { openSheet, closeSheet } from './js/ui/shell.js';
-    import { ageFromBirth, lifeExpectancy, countryName } from './js/core/vita.js';
-    import { createSheet } from './js/ui/dialog.js';
+  <!-- Foglio di un'area: ragione e missione -->
+  <div class="zen-sheet-overlay" id="ar-overlay">
+    <div class="zen-sheet ar-sheet" role="dialog" aria-modal="true" aria-labelledby="ar-label">
+      <div class="zen-sheet-handle"></div>
+      <div class="zen-sheet-title" id="ar-label"></div>
+      <div class="ar-scroll" id="ar-body"></div>
+    </div>
+  </div>
 
-    function _directionDoc() {
-      const uid = _auth?.currentUser?.uid;
-      if (!_db || !uid) return null;
-      return doc(_db, 'users', uid, 'direction', 'data');
-    }
-
-    async function _loadRemote() {
-      const ref = _directionDoc();
-      if (!ref) return null;
-      try {
-        const snap = await getDoc(ref);
-        if (snap.exists()) return snap.data();
-      } catch (e) { console.error('loadData error', e); }
-      return null;
-    }
-
-    /** Profilo (Alimentazione): data di nascita, nazionalità e sesso per la barra della vita. */
-    async function loadProfile() {
-      const uid = _auth?.currentUser?.uid;
-      if (!_db || !uid) return;
-      try {
-        const snap = await getDoc(doc(_db, 'users', uid, 'macros', 'profiles'));
-        renderLife(snap.exists() ? snap.data().tdeeForm : null);
-      } catch (e) { console.error('profilo', e); }
-    }
-
-    async function _saveRemote() {
-      const ref = _directionDoc();
-      if (!ref) return;
-      try { await setDoc(ref, { sections: DATA, compass: COMPASS, mission: MISSION }); }
-      catch (e) { console.error('saveData error', e); }
-    }
-
-    /* ═══════════════════════════════════════════
-       BARRA DELLA VITA
-       Età dalla data di nascita del profilo (Alimentazione → Il mio profilo);
-       lunghezza della barra = speranza di vita del Paese e del sesso scelti nel profilo.
-    ═══════════════════════════════════════════ */
-    const fmt = n => n.toFixed(1).replace('.', ',');
-    function renderLife(profile) {
-      const val = document.getElementById('life-value'), sub = document.getElementById('life-sub');
-      const track = document.querySelector('.life-track'), scale = document.querySelector('.life-scale');
-      const age = ageFromBirth(profile?.nascita);
-      if (!age) {
-        val.innerHTML = '–<small>%</small>';
-        sub.innerHTML = 'Aggiungi la tua data di nascita nel profilo per vedere la barra. <a href="alimentazione.html?profilo=1#risultati">Apri il profilo</a>';
-        document.getElementById('life-fill').style.width = '0%';
-        document.getElementById('life-dot').style.left = '0%';
-        scale.innerHTML = '<span>0</span><span></span><span></span><span></span>';
-        return;
-      }
-      const years = lifeExpectancy(profile.nazione, profile.sesso);
-      const pct = Math.min((age / years) * 100, 100);
-      val.innerHTML = `${fmt(pct)}<small>%</small>`;
-      sub.innerHTML = `${fmt(age)} anni vissuti · ${fmt(Math.max(years - age, 0))} davanti a te<br><span class="life-note">Speranza di vita ${fmt(years)} anni · ${countryName(profile.nazione)}${profile.sesso === 'M' ? ', uomini' : profile.sesso === 'F' ? ', donne' : ''}</span>`;
-      track.setAttribute('aria-label', `Avanzamento della vita su ${fmt(years)} anni`);
-      const r = Math.round(years);
-      scale.innerHTML = `<span>0</span><span>${Math.round(r / 3)}</span><span>${Math.round(r * 2 / 3)}</span><span>${r} anni</span>`;
-      requestAnimationFrame(() => {
-        document.getElementById('life-fill').style.width = `${pct}%`;
-        document.getElementById('life-dot').style.left = `${pct}%`;
-      });
-    }
-    renderLife(null);
-
-    /* ═══════════════════════════════════════════
-       DATI DEFAULT
-    ═══════════════════════════════════════════ */
-    const SEC_STYLE = {
-      'sec-salute-fisica':  ['dumbbell',  'blue'],
-      'sec-salute-mentale': ['flower',    'sakura'],
-      'sec-relazioni':      ['heart',     'sakura'],
-      'sec-contributo':     ['globe',     'blue'],
-      'sec-connessione':    ['sparkles',  'blue'],
-      'sec-passioni':       ['star',      'sakura'],
-      'sec-note':           ['compass',   'blue'],
-    };
-
-    const DEFAULT_DATA = [
-      { id: 'sec-salute-fisica', icon: '💪', title: 'Salute Fisica', goal: '', areas: [
-          { name: 'Allenamento',     label: 'direction', text: '' },
-          { name: 'Alimentazione',   label: 'direction', text: '' },
-          { name: 'Sonno',           label: 'direction', text: '' },
-          { name: 'Check-up Medico', label: 'direction', text: '' } ] },
-      { id: 'sec-salute-mentale', icon: '🧘', title: 'Salute Mentale', goal: '', areas: [
-          { name: 'Benessere Psicologico',   label: 'direction', text: '' },
-          { name: 'Gestione delle Emozioni', label: 'direction', text: '' },
-          { name: 'Journaling',              label: 'direction', text: '' } ] },
-      { id: 'sec-relazioni', icon: '❤️', title: 'Relazioni', goal: '', areas: [
-          { name: 'Io',              label: 'direction', text: '' },
-          { name: 'Partner',         label: 'direction', text: '' },
-          { name: 'Figli',           label: 'direction', text: '' },
-          { name: 'Famiglia',        label: 'direction', text: '' },
-          { name: 'Amici & Network', label: 'direction', text: '' } ] },
-      { id: 'sec-contributo', icon: '🌍', title: 'Contributo al Mondo', goal: '', areas: [
-          { name: 'Lavoro',      label: 'direction', text: '' },
-          { name: 'Progetti',    label: 'direction', text: '' },
-          { name: 'Finanza',     label: 'direction', text: '' },
-          { name: 'Competenze',  label: 'direction', text: '' } ] },
-      { id: 'sec-connessione', icon: '☯️', title: 'Connessione con il Tutto', goal: '', areas: [
-          { name: 'Spiritualità', label: 'direction', text: '' },
-          { name: 'Meditazione', label: 'direction', text: '' } ] },
-      { id: 'sec-passioni', icon: '✨', title: 'Passioni & Anima', goal: '', areas: [
-          { name: 'Nutrimento dell\'anima', label: 'direction', text: '' } ] },
-      { id: 'sec-note', icon: '🔭', title: 'Note per il Futuro', goal: '', areas: [
-          { name: 'Difesa del Perimetro',           label: 'memento', text: '' },
-          { name: 'Non Attaccamento alla Serenità', label: 'memento', text: '' },
-          { name: 'Purezza dell\'Impatto',          label: 'memento', text: '' } ] },
-    ];
-
-    const DEFAULT_COMPASS = { north: '', east: '', south: '', west: '' };
-    const DEFAULT_MISSION = '';
-
-    let DATA = JSON.parse(JSON.stringify(DEFAULT_DATA));
-    let COMPASS = { ...DEFAULT_COMPASS };
-    let MISSION = DEFAULT_MISSION;
-
-    // saveData è sync per il codice di rendering, ma salva su Firestore in background
-    function saveData() { _saveRemote(); }
-
-    /* ═══════════════════════════════════════════
-       FOGLIO DI MODIFICA (tocchi su qualsiasi testo)
-    ═══════════════════════════════════════════ */
-    const overlay    = document.getElementById('edit-overlay');
-    const editLabel  = document.getElementById('edit-label');
-    const editInput  = document.getElementById('edit-input');
-    let _onSave = null;
-    let _allowEmpty = false;
-
-    function openEdit(label, value, { rows = 3, allowEmpty = false, onSave }) {
-      editLabel.textContent = label;
-      editInput.value = value;
-      editInput.rows = rows;
-      _onSave = onSave;
-      _allowEmpty = allowEmpty;
-      openSheet('edit-overlay');
-      setTimeout(() => { editInput.focus(); editInput.setSelectionRange(editInput.value.length, editInput.value.length); }, 120);
-    }
-    function closeEdit() { closeSheet(overlay); _onSave = null; }
-
-    document.getElementById('edit-save').addEventListener('click', () => {
-      const val = editInput.value.trim();
-      if (!val && !_allowEmpty) { editInput.focus(); return; }
-      const cb = _onSave;
-      closeEdit();
-      if (cb) cb(val);
-    });
-    document.getElementById('edit-cancel').addEventListener('click', closeEdit);
-
-    /* ═══════════════════════════════════════════
-       BUSSOLA + MISSIONE
-    ═══════════════════════════════════════════ */
-    const DIR_NAMES = { north: 'Nord', east: 'Est', south: 'Sud', west: 'Ovest' };
-
-    function renderCompass() {
-      Object.entries(COMPASS).forEach(([d, v]) => {
-        const el = document.getElementById(`compass-${d}`);
-        if (!el) return;
-        el.textContent = v || 'Aggiungi';
-        el.closest('button')?.classList.toggle('is-empty', !v);
-      });
-      const m = document.getElementById('mission-text');
-      m.textContent = MISSION || 'Tocca per scrivere la tua missione';
-      m.classList.toggle('is-empty', !MISSION);
-    }
-
-    /* Valori tra cui scegliere i quattro punti cardinali (si può anche scrivere un valore proprio) */
-    const PRESET_VALUES = [
-      ['Relazioni', ['Amore', 'Famiglia', 'Amicizia', 'Intimità', 'Lealtà', 'Fiducia', 'Compassione', 'Gentilezza', 'Generosità', 'Comunità', 'Rispetto', 'Gratitudine']],
-      ['Corpo e mente', ['Salute', 'Vitalità', 'Energia', 'Equilibrio', 'Serenità', 'Pace', 'Presenza', 'Calma', 'Leggerezza', 'Gioia', 'Benessere', 'Semplicità']],
-      ['Carattere', ['Coraggio', 'Onestà', 'Integrità', 'Autenticità', 'Umiltà', 'Pazienza', 'Resilienza', 'Disciplina', 'Determinazione', 'Perseveranza', 'Coerenza', 'Responsabilità']],
-      ['Crescita', ['Crescita', 'Curiosità', 'Saggezza', 'Apprendimento', 'Maestria', 'Creatività', 'Chiarezza', 'Focus', 'Eccellenza', 'Ispirazione', 'Ambizione', 'Impegno']],
-      ['Mondo e vita', ['Prosperità', 'Libertà', 'Indipendenza', 'Autonomia', 'Sicurezza', 'Successo', 'Contributo', 'Altruismo', 'Giustizia', 'Avventura', 'Bellezza', 'Natura', 'Spiritualità', 'Fede', 'Tradizione', 'Armonia', 'Divertimento', 'Passione']],
-    ];
-    const vp = createSheet({ title: 'Valore', body: `<div class="stack">
-      <div class="vp-custom"><input class="input" id="vp-custom" maxlength="30" placeholder="Scrivi un valore tuo" autocomplete="off"/><button type="button" class="btn accent" id="vp-use">Usa</button></div>
-      <input class="input vp-search" id="vp-q" type="search" placeholder="Cerca tra i valori" autocomplete="off" aria-label="Cerca tra i valori"/>
-      <div id="vp-list"></div>
-      <button type="button" class="btn block" id="vp-clear">Togli il valore</button></div>` });
-    let vpDir = null;
-    const vpNorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    function vpDraw() {
-      const f = vpNorm(vp.$('#vp-q').value).trim();
-      const used = new Set(Object.entries(COMPASS).filter(([k, v]) => k !== vpDir && v).map(([, v]) => v));
-      vp.$('#vp-list').innerHTML = PRESET_VALUES.map(([g, list]) => {
-        const items = list.filter(v => !f || vpNorm(v).includes(f));
-        return items.length ? `<div class="vp-group"><h4>${g}</h4><div class="vp-chips">${items.map(v => `<button type="button" class="vp-chip${used.has(v) ? ' used' : ''}" data-v="${v}" aria-pressed="${COMPASS[vpDir] === v}">${v}</button>`).join('')}</div></div>` : '';
-      }).join('') || '<p class="s" style="color:var(--muted)">Nessun valore trovato: scrivilo qui sopra.</p>';
-    }
-    function vpSet(v) { COMPASS[vpDir] = v; renderCompass(); saveData(); vp.close(); }
-    vp.$('#vp-q').addEventListener('input', vpDraw);
-    vp.$('#vp-list').addEventListener('click', e => { const c = e.target.closest('[data-v]'); if (c) vpSet(c.dataset.v); });
-    vp.$('#vp-use').addEventListener('click', () => { const v = vp.$('#vp-custom').value.trim(); if (v) vpSet(v); else vp.$('#vp-custom').focus(); });
-    vp.$('#vp-custom').addEventListener('keydown', e => { if (e.key === 'Enter') vp.$('#vp-use').click(); });
-    vp.$('#vp-clear').addEventListener('click', () => vpSet(''));
-
-    document.querySelectorAll('[data-compass]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        vpDir = btn.dataset.compass;
-        vp.setTitle(`Valore · ${DIR_NAMES[vpDir]}`);
-        const cur = COMPASS[vpDir] || '';
-        vp.$('#vp-custom').value = PRESET_VALUES.some(([, l]) => l.includes(cur)) ? '' : cur;
-        vp.$('#vp-q').value = '';
-        vpDraw();
-        vp.open();
-      });
-    });
-
-    document.getElementById('mission-text').addEventListener('click', () => {
-      openEdit('La mia missione', MISSION, {
-        rows: 6, allowEmpty: true,
-        onSave: v => { MISSION = v; renderCompass(); saveData(); },
-      });
-    });
-
-    /* ═══════════════════════════════════════════
-       SEZIONI
-    ═══════════════════════════════════════════ */
-    const CHEV = `<svg class="sec-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
-
-    /** Crea un testo toccabile: mostra il segnaposto in grigio se è vuoto. */
-    function editable(cls, value, placeholder) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = `editable ${cls}${value ? '' : ' is-empty'}`;
-      b.textContent = value || placeholder;
-      return b;
-    }
-
-    function renderAll() {
-      const openIds = new Set(
-        [...document.querySelectorAll('.sec.open')].map(el => el.id)
-      );
-      const container = document.getElementById('sections-container');
-      container.innerHTML = '';
-
-      DATA.forEach((sec, si) => {
-        const [ico, tone] = SEC_STYLE[sec.id] || ['circle', 'blue'];
-        const wrap = document.createElement('article');
-        wrap.className = 'sec' + (openIds.has(sec.id) ? ' open' : '');
-        wrap.id = sec.id;
-
-        /* Testata: tocca per aprire/chiudere */
-        const head = document.createElement('button');
-        head.type = 'button';
-        head.className = 'sec-head';
-        head.setAttribute('aria-expanded', String(openIds.has(sec.id)));
-        head.innerHTML = `
-          <span class="sec-ico ${tone}">${icon(ico)}</span>
-          <span class="sec-title"></span>
-          <span class="sec-count">${sec.areas.length}</span>
-          ${CHEV}`;
-        head.querySelector('.sec-title').textContent = sec.title;
-        head.addEventListener('click', () => {
-          const open = wrap.classList.toggle('open');
-          head.setAttribute('aria-expanded', String(open));
-        });
-
-        /* Obiettivo: tocca per modificare */
-        const goalWrap = document.createElement('div');
-        goalWrap.className = 'sec-goal';
-        const goalBtn = editable('', sec.goal, 'Tocca per aggiungere un obiettivo');
-        goalBtn.insertAdjacentHTML('afterbegin', '<span class="lbl">Obiettivo</span>');
-        goalBtn.addEventListener('click', () => openEdit('Obiettivo', sec.goal, {
-          rows: 4, allowEmpty: true,
-          onSave: v => { DATA[si].goal = v; saveData(); renderAll(); },
-        }));
-        goalWrap.appendChild(goalBtn);
-
-        /* Aree */
-        const body = document.createElement('div');
-        body.className = 'sec-body';
-        const inner = document.createElement('div');
-        sec.areas.forEach((area, ai) => {
-          const card = document.createElement('div');
-          card.className = 'area';
-
-          const name = editable('area-name', area.name, '');
-          name.addEventListener('click', () => openEdit('Nome area', area.name, {
-            rows: 1,
-            onSave: v => { DATA[si].areas[ai].name = v; saveData(); renderAll(); },
-          }));
-
-          const lbl = document.createElement('span');
-          lbl.className = 'area-lbl';
-          lbl.textContent = area.label;
-
-          const text = editable('area-text', area.text, 'Tocca per scrivere la tua direzione');
-          text.addEventListener('click', () => openEdit(`${area.name} · ${area.label}`, area.text, {
-            rows: 6, allowEmpty: true,
-            onSave: v => { DATA[si].areas[ai].text = v; saveData(); renderAll(); },
-          }));
-
-          card.append(name, lbl, text);
-          inner.appendChild(card);
-        });
-
-        /* Azioni sulla sezione: rinomina e sposta */
-        const actions = document.createElement('div');
-        actions.className = 'sec-actions';
-        actions.innerHTML = `
-          <button type="button" data-act="rename">Rinomina</button>
-          <button type="button" data-act="up"${si === 0 ? ' disabled' : ''}>Sposta su</button>
-          <button type="button" data-act="down"${si === DATA.length - 1 ? ' disabled' : ''}>Sposta giù</button>`;
-        actions.addEventListener('click', e => {
-          const act = e.target.closest('[data-act]')?.dataset.act;
-          if (!act) return;
-          if (act === 'rename') {
-            openEdit('Nome sezione', sec.title, {
-              rows: 1,
-              onSave: v => { DATA[si].title = v; saveData(); renderAll(); },
-            });
-          } else {
-            const to = act === 'up' ? si - 1 : si + 1;
-            if (to < 0 || to >= DATA.length) return;
-            [DATA[si], DATA[to]] = [DATA[to], DATA[si]];
-            saveData(); renderAll();
-          }
-        });
-        inner.appendChild(actions);
-        body.appendChild(inner);
-
-        wrap.append(head, goalWrap, body);
-        container.appendChild(wrap);
-      });
-    }
-
-    /* ═══════════════════════════════════════════
-       INIT
-    ═══════════════════════════════════════════ */
-    // Per ogni sezione remota con areas:[] ripristina le aree dal DEFAULT_DATA (testo vuoto)
-    function mergeDefaultAreas(remote) {
-      return remote.map(sec => {
-        if (!sec.areas || sec.areas.length === 0) {
-          const def = DEFAULT_DATA.find(d => d.id === sec.id);
-          if (def && def.areas.length > 0) {
-            return { ...sec, areas: JSON.parse(JSON.stringify(def.areas)) };
-          }
-        }
-        return sec;
-      });
-    }
-
-    renderCompass();
-    renderAll();
-
-    // Attende auth, poi carica da Firestore (o usa i dati di default)
-    (async () => {
-      await waitForAuth();
-      loadProfile();
-      const remote = await _loadRemote();
-      if (remote) {
-        COMPASS = { ...DEFAULT_COMPASS, ...remote.compass };
-        if (typeof remote.mission === 'string' && remote.mission.trim()) MISSION = remote.mission;
-        if (Array.isArray(remote.sections)) {
-          const merged = mergeDefaultAreas(remote.sections);
-          const changed = JSON.stringify(merged) !== JSON.stringify(remote.sections);
-          DATA = merged;
-          if (changed) saveData();
-        }
-      }
-      renderCompass();
-      renderAll();
-    })();
-  </script>
+  <script type="module" src="js/pages/direzione/main.js"></script>
 </body>
 </html>

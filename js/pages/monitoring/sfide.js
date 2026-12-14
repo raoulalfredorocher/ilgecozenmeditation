@@ -28,10 +28,10 @@ export const CATALOGO = {
     measure: async (c, x) => count('mental_diary', 'createdAt', x.since) },
   storia:      { cat: 'mente', n: lv => scale(lv, 1, 9, 5), text: n => `Aggiungi ${n} ${pl(n, 'voce', 'voci')} alla tua storia (Salute Mentale)`,
     measure: async (c, x) => { try { const s = await getDoc(userDoc('salute_mentale', 'storia')); return (s.data()?.sections || []).reduce((a, sec) => a + (sec.entries || []).filter(e => (e.ts || 0) >= x.since).length, 0); } catch { return 0; } } },
-  direzione:   { cat: 'mente', state: true, n: lv => scale(lv, 1, 7, 6), text: n => `Compila ${n} ${pl(n, 'nuovo campo', 'nuovi campi')} in Direzione (valori, aree o missione)`,
+  direzione:   { cat: 'mente', state: true, n: lv => scale(lv, 1, 7, 6), text: n => `Compila ${n} ${pl(n, 'nuovo campo', 'nuovi campi')} in Direction (valori, aree o missione)`,
     measure: async () => { try { const d = (await getDoc(userDoc('direction', 'data'))).data() || {}; let k = 0;
-      Object.values(d.compass || {}).forEach(v => { if (v) k++; }); if (d.mission) k++;
-      (d.sections || []).forEach(sec => { if (sec.goal) k++; (sec.areas || []).forEach(a => { if (a.text) k++; }); }); return k; } catch { return 0; } } },
+      Object.values(d.values || d.compass || {}).forEach(v => { if (v) k++; }); if (d.mission) k++;
+      (d.sections || []).forEach(sec => { if (sec.intro || sec.goal) k++; (sec.areas || []).forEach(a => { if (a.text) k++; if (a.ragione) k++; if (a.missione) k++; }); }); return k; } catch { return 0; } } },
   emozioni:    { cat: 'mente', n: lv => scale(lv, 1, 8, 6), text: n => `Registra ${n} ${pl(n, 'emozione', 'emozioni')} nella ruota`,
     measure: async (c, x) => { const keys = Object.keys(EMOTIONS);
       const sizes = await Promise.all(keys.map(async k => { try { return (await getDocs(query(collection(db, 'users', auth.currentUser.uid, 'emozioni_entries', k.replace(/[^a-zA-Z0-9_À-ɏ]/g, '_'), 'log'), where('createdAt', '>=', x.since)))).size; } catch { return 0; } }));
