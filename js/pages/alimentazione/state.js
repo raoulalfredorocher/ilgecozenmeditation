@@ -67,7 +67,7 @@ export function diaryTypeLabel(type = '') {
 }
 
 /** Coppie [valore, etichetta]: categorie delle ricette e fattori di attività quotidiana (moltiplicano il metabolismo basale). */
-export const RECIPE_CATS = [['antipasti', 'Antipasti'], ['primi', 'Primi'], ['secondi', 'Secondi'], ['dolci', 'Dolci']];
+export const RECIPE_CATS = [['colazione', 'Colazione'], ['antipasti', 'Antipasti'], ['primi', 'Primi'], ['secondi', 'Secondi'], ['contorni', 'Contorni'], ['dolci', 'Dolci']];
 export const ACTIVITY = [['1.2', 'Sedentario'], ['1.375', 'Leggero (in piedi)'], ['1.55', 'Moderato (fisico)'], ['1.725', 'Molto attivo']];
 
 // ─── Date ────────────────────────────────────────────────────────────────
