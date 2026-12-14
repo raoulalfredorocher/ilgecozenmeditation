@@ -20,14 +20,16 @@
   <style>
     /* ── Direction: stile netto della Home (schede piatte, bordo sottile, Geist, blu e rosa del logo; chiaro e scuro dal tema) ── */
     .zen-main { --hn-card: #FFFFFF; --hn-line: #E7E5E4; --hn-text: #0A0A0A; --hn-soft: #F5F5F4; --hn-blue: var(--geco-blue); --hn-pink: #E07C93; --hn-sky: color-mix(in srgb, var(--hn-pink) 50%, var(--hn-blue)); }
-    :root[data-theme="dark"] .zen-main { --hn-card: #161618; --hn-line: #26262A; --hn-text: #F5F5F4; --hn-soft: #1E1E21; --hn-pink: #F0A6B5; }
-    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .zen-main { --hn-card: #161618; --hn-line: #26262A; --hn-text: #F5F5F4; --hn-soft: #1E1E21; --hn-pink: #F0A6B5; } }
+    :root[data-theme="dark"] .zen-main { --hn-card: #1D2F3B; --hn-line: #3A5566; --hn-text: #F5F5F4; --hn-soft: #26394A; --hn-pink: #F0A6B5; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .zen-main { --hn-card: #1D2F3B; --hn-line: #3A5566; --hn-text: #F5F5F4; --hn-soft: #26394A; --hn-pink: #F0A6B5; } }
 
     .dr-main { gap: 12px; font-family: 'Geist', var(--font); }
     .dr-tab { display: flex; flex-direction: column; gap: 12px; }
     .dr-card { background: var(--hn-card); border: 1px solid var(--hn-line); border-radius: 12px; color: var(--hn-text); padding: 18px; }
     .dr-eyebrow { font: 500 var(--fs-xs)/1 'Geist', var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+    .dr-tabs { background: var(--hn-soft); border: 1px solid var(--hn-line); }
     .dr-tabs > button { font-family: 'Geist', var(--font); }
+    .dr-tabs > button[aria-pressed="true"] { background: var(--hn-card); color: var(--hn-text); box-shadow: 0 0 0 1px var(--hn-line); }
 
     /* Testi toccabili per modificarli */
     .ed { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; color: inherit; font: inherit; border-radius: 8px; }

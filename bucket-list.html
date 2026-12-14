@@ -96,9 +96,9 @@
     .fa-hint { font-size: var(--fs-xs); color: var(--muted); line-height: 1.5; }
 
     /* ── Stile netto della Home: schede piatte, bordo sottile, Geist, blu e rosa del logo. Chiaro e scuro seguono il tema. ── */
-    .zen-main { --hn-card: #FFFFFF; --hn-line: #E7E5E4; --hn-text: #0A0A0A; --hn-blue: var(--geco-blue); --hn-pink: #E07C93; }
-    :root[data-theme="dark"] .zen-main { --hn-card: #161618; --hn-line: #26262A; --hn-text: #F5F5F4; --hn-pink: #F0A6B5; }
-    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .zen-main { --hn-card: #161618; --hn-line: #26262A; --hn-text: #F5F5F4; --hn-pink: #F0A6B5; } }
+    .zen-main { --hn-card: #FFFFFF; --hn-line: #E7E5E4; --hn-text: #0A0A0A; --hn-soft: #F5F5F4; --hn-blue: var(--geco-blue); --hn-pink: #E07C93; }
+    :root[data-theme="dark"] .zen-main { --hn-card: #1D2F3B; --hn-line: #3A5566; --hn-soft: #26394A; --hn-text: #F5F5F4; --hn-pink: #F0A6B5; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .zen-main { --hn-card: #1D2F3B; --hn-line: #3A5566; --hn-soft: #26394A; --hn-text: #F5F5F4; --hn-pink: #F0A6B5; } }
     .progress-card, .bl-card { background: var(--hn-card); border: 1px solid var(--hn-line); border-radius: 12px; box-shadow: none; color: var(--hn-text); }
     .progress-card::before, .bl-card::before, .bl-num { display: none; }
     .progress-card { padding: 18px; }
@@ -117,6 +117,8 @@
     .bl-ic { left: 16px; top: 16px; width: auto; height: auto; border-radius: 0; background: none; }
     .bl-ic .icon { width: 22px; height: 22px; stroke-width: 1.6; }
     .bl-stamp { font-family: 'Geist', var(--font); border-radius: 4px; }
+    .zen-main .segmented { background: var(--hn-soft, var(--surface)); border: 1px solid var(--hn-line); }
+    .zen-main .segmented > button[aria-pressed="true"], .zen-main .segmented > button.active { background: var(--hn-card); color: var(--hn-text); box-shadow: 0 0 0 1px var(--hn-line); }
   </style>
 </head>
 <!-- Bucket List: logica in js/pages/bucket-list/main.js -->
