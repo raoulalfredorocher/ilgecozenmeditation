@@ -19,9 +19,9 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"/>
   <style>
     /* ── Direction: stile netto della Home (schede piatte, bordo sottile, Geist, blu e rosa del logo; chiaro e scuro dal tema) ── */
-    .zen-main { --hn-card: #FFFFFF; --hn-line: #E7E5E4; --hn-text: #0A0A0A; --hn-soft: #F5F5F4; --hn-blue: var(--geco-blue); --hn-pink: #E07C93; --hn-sky: #7FB2D9; }
-    :root[data-theme="dark"] .zen-main { --hn-card: #161618; --hn-line: #26262A; --hn-text: #F5F5F4; --hn-soft: #1E1E21; --hn-pink: #F0A6B5; --hn-sky: #8FBBDD; }
-    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .zen-main { --hn-card: #161618; --hn-line: #26262A; --hn-text: #F5F5F4; --hn-soft: #1E1E21; --hn-pink: #F0A6B5; --hn-sky: #8FBBDD; } }
+    .zen-main { --hn-card: #FFFFFF; --hn-line: #E7E5E4; --hn-text: #0A0A0A; --hn-soft: #F5F5F4; --hn-blue: var(--geco-blue); --hn-pink: #E07C93; --hn-sky: color-mix(in srgb, var(--hn-pink) 50%, var(--hn-blue)); }
+    :root[data-theme="dark"] .zen-main { --hn-card: #161618; --hn-line: #26262A; --hn-text: #F5F5F4; --hn-soft: #1E1E21; --hn-pink: #F0A6B5; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .zen-main { --hn-card: #161618; --hn-line: #26262A; --hn-text: #F5F5F4; --hn-soft: #1E1E21; --hn-pink: #F0A6B5; } }
 
     .dr-main { gap: 12px; font-family: 'Geist', var(--font); }
     .dr-tab { display: flex; flex-direction: column; gap: 12px; }
