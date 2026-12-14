@@ -6,6 +6,9 @@
  *   oppure il conto alla rovescia se è a tempo) con il recupero tra una serie e l'altra → stretching →
  *   promemoria smartwatch → riepilogo e registro.
  * Ogni 15 minuti ricorda di bere.
+ * Durante la sessione: Nota (finisce nelle note della sessione) e Pausa (il tempo in pausa non conta nella durata;
+ * ini e fine restano quelli veri, così l'unione con l'allenamento dell'orologio non cambia).
+ * Esercizi a tempo più lunghi di 10 s: 5 s di preparazione e 5 s di chiusura DENTRO la durata (45 s = 5 + 35 + 5).
  *
  * Tutti i tempi si calcolano dall'orologio (Date.now), quindi non si fermano se lo schermo si spegne
  * o la pagina va in background. Lo stato si salva a ogni passaggio: se l'app si chiude si riprende da dove eri.
@@ -19,7 +22,8 @@ import { openEsercizio } from './esercizi.js';
 
 const KEY = 'geco_wk', PENDING = 'geco_wk_pending', MAX_AGE = 8 * 3600e3, WATER_EVERY = 15 * 60e3;
 const RING = 2 * Math.PI * 88;
-let S = null, el = null, timer = 0, wake = null, ac = null, savePromise = null, lastBeepSec = -1, bannerT = 0;
+const PREP = 5, CLOSE = 5;        // secondi di preparazione e di chiusura degli esercizi a tempo
+let S = null, el = null, timer = 0, wake = null, ac = null, savePromise = null, lastBeepSec = -1, bannerT = 0, lastPhase = '';
 
 const store = {
   get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
@@ -120,10 +124,13 @@ function build() {
   el.innerHTML = `
     <div class="ed-bar">
       <div class="l"><button type="button" class="text-btn" data-act="end" style="color:var(--muted);font-weight:400">Termina</button></div>
-      <div class="wk-total" id="wk-total">0:00</div>
-      <div class="r"><span class="s" id="wk-prog"></span><button type="button" class="icon-btn" data-act="macro" aria-label="Vedi la scheda completa"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg></button></div>
+      <div class="wk-top-c"><span class="wk-total" id="wk-total">0:00</span>
+        <button type="button" class="wk-ib" data-act="pause" id="wk-pause" aria-label="Pausa"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg></button></div>
+      <div class="r"><button type="button" class="wk-ib" data-act="note" id="wk-note-btn" aria-label="Nota"><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg></button>
+        <button type="button" class="wk-ib" data-act="macro" aria-label="Vedi la scheda completa"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg></button></div>
     </div>
     <div class="wk-progress"><i id="wk-bar"></i></div>
+    <div class="wk-meta"><span id="wk-prog"></span><span id="wk-has-note" hidden>Nota scritta</span></div>
     <div class="ed-scroll wk-body" id="wk-body"></div>
     <div class="wk-banner" id="wk-banner" hidden><span>Bevi qualche sorso d'acqua</span><button type="button" class="btn sm accent" data-act="drank">Bevuto</button></div>`;
   document.body.append(el);
@@ -146,7 +153,23 @@ function render() {
   el.querySelector('#wk-bar').style.width = `${total ? Math.round((done / total) * 100) : 0}%`;
   el.querySelector('#wk-prog').textContent = !['ex', 'rest'].includes(S.stage) ? '' : `Serie ${Math.min(done + 1, total)}/${total}`;
   el.querySelector('.ed-bar [data-act="end"]').hidden = ['watch-start', 'watch-stop', 'done'].includes(S.stage);
+  const pausable = !!S.startedAt && ['warmup', 'ex', 'rest', 'stretch'].includes(S.stage);
+  const pb = el.querySelector('#wk-pause');
+  pb.hidden = !pausable;
+  pb.classList.toggle('on', !!S.pausedAt);
+  pb.setAttribute('aria-label', S.pausedAt ? 'Riprendi' : 'Pausa');
+  pb.querySelector('use').setAttribute('href', S.pausedAt ? '#i-play' : '#i-pause');
+  el.querySelector('#wk-note-btn').hidden = S.stage === 'done';
+  el.querySelector('#wk-has-note').hidden = !S.note || S.stage === 'done';
   const e = S.exs[S.ei];
+
+  if (S.pausedAt) {
+    body.innerHTML = `<div class="wk-center"><div class="wk-eyebrow">In pausa</div>
+      <h2 class="wk-h">Tempo fermo</h2>
+      <p class="note">Il tempo in pausa non conta nella durata dell'allenamento. Quando sei pronto, riprendi da dove eri.</p>
+      <button type="button" class="btn accent block wk-cta" data-act="pause">Riprendi</button></div>`;
+    return tick();
+  }
 
   if (S.stage === 'watch-start') {
     body.innerHTML = `<div class="wk-center">
@@ -175,8 +198,11 @@ function render() {
       ${(e.s.length || S.ei > 0) ? '<button type="button" class="text-btn" data-act="undo">Annulla ultima</button>' : ''}</div>`;
     const ssNext = g && (S.ei < g.to ? esc(S.exs[S.ei + 1].n) : idx + 1 < n ? `recupero e giro ${idx + 2}` : '');
     const foot = ssNext ? `<div class="wk-next">Poi: ${ssNext}</div>` : `${next && !(g && S.ei < g.to) ? `<div class="wk-next">Poi: ${esc(next.n)}</div>` : ''}`;
+    const split = e.t === 't' && hasSplit(e.p[3]);
     const target = e.t === 't' ? fmtClock(e.p[3]) : `${e.p[1]} ripetizioni${e.p[2] ? ` · ${fmtKg(e.p[2])} kg` : ''}`;
-    body.innerHTML = `<div class="wk-center">${head}<div class="wk-target">${target}</div>${ringHtml(S.running ? '' : 'pronto')}
+    body.innerHTML = `<div class="wk-center">${head}<div class="wk-target">${target}</div>
+      ${split ? `<div class="wk-split"><span data-p="prep">${PREP} s preparazione</span><span data-p="work">${e.p[3] - PREP - CLOSE} s esercizio</span><span data-p="close">${CLOSE} s chiusura</span></div>` : ''}
+      ${ringHtml(S.running ? '' : 'pronto')}
       ${last && e.t !== 't' ? `<div class="s wk-last">Ultima volta (${new Date(last.data + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}): ${last.sets.map(x => `${x[0]}×${fmtKg(num(x[1]))}`).join(' · ')}</div>` : ''}
       ${e.d ? `<p class="note">${esc(e.d)}</p>` : ''}
       <button type="button" class="btn accent block wk-cta" data-act="${S.running ? 'set-stop' : 'set-start'}">${S.running ? 'Stop' : 'Avvia'}</button>${links}${foot}</div>`;
@@ -209,14 +235,16 @@ function render() {
 /** Ogni 250 ms: tempo totale, conto alla rovescia e anello, bip di fine recupero e promemoria dell'acqua. */
 function tick() {
   if (!S || !el?.classList.contains('on')) return;
-  const now = Date.now();
-  if (S.startedAt && S.stage !== 'done') el.querySelector('#wk-total').textContent = fmtClock((now - S.startedAt) / 1000);
+  const paused = !!S.pausedAt, now = S.pausedAt || Date.now();
+  if (S.startedAt && S.stage !== 'done') el.querySelector('#wk-total').textContent = fmtClock((now - S.startedAt - (S.pauseTot || 0)) / 1000);
+  if (paused) return;
 
   const clk = el.querySelector('#clk');
   if (clk) {
     let end = 0, total = 0;
     if (S.stage === 'warmup' || S.stage === 'stretch' || S.stage === 'rest') { end = S.phaseEnd; total = S.total; }
     else if (S.stage === 'ex' && cur().t === 't') { end = S.running ? S.runEnd : 0; total = cur().p[3]; }
+    if (end && S.stage === 'ex' && hasSplit(total)) return timedTick(clk, now, end, total);
     if (end) {
       const rem = Math.max(0, Math.ceil((end - now) / 1000));
       clk.textContent = fmtClock(rem);
@@ -237,7 +265,38 @@ function tick() {
     clearTimeout(bannerT); bannerT = setTimeout(() => { b.hidden = true; }, 30000);
   }
 }
+/** Le tre fasi di un esercizio a tempo: preparazione, esercizio, chiusura (il conto alla rovescia è quello della fase). */
+const hasSplit = sec => sec > PREP + CLOSE;
+function timedTick(clk, now, end, total) {
+  const left = Math.max(0, (end - now) / 1000), el0 = total - left;
+  const ph = el0 < PREP ? 'prep' : left > CLOSE ? 'work' : 'close';
+  const len = ph === 'prep' ? PREP : ph === 'close' ? CLOSE : total - PREP - CLOSE;
+  const rem = ph === 'prep' ? PREP - el0 : ph === 'close' ? left : left - CLOSE;
+  const show = Math.max(0, Math.ceil(rem - 1e-6));
+  clk.textContent = fmtClock(show);
+  el.querySelector('#rg').style.strokeDashoffset = String(RING * (1 - Math.min(1, rem / len)));
+  el.querySelector('.wk-ring').dataset.ph = ph;
+  el.querySelectorAll('.wk-split [data-p]').forEach(x => x.classList.toggle('on', x.dataset.p === ph));
+  el.querySelector('#clk-sub').textContent = ph === 'prep' ? 'preparazione' : ph === 'close' ? 'chiusura' : 'esercizio';
+  if (lastPhase && lastPhase !== ph && ph !== 'prep') beep(1, ph === 'work');
+  lastPhase = ph;
+  if (left <= 0) { lastPhase = ''; onTimeUp(); }
+}
+/** Pausa: ferma tutto; alla ripresa i tempi si spostano avanti della pausa, che si somma in pauseTot (esclusa dalla durata). */
+function togglePause() {
+  if (!S) return;
+  if (!S.pausedAt) { S.pausedAt = Date.now(); save(); return render(); }
+  unpause(); render();
+}
+function unpause() {
+  if (!S?.pausedAt) return;
+  const d = Date.now() - S.pausedAt;
+  S.pauseTot = (S.pauseTot || 0) + d;
+  for (const k of ['phaseStart', 'phaseEnd', 'runEnd', 'shownAt', 'lastWater']) if (S[k]) S[k] += d;
+  S.pausedAt = 0; save();
+}
 function onTimeUp() {
+  if (S.pausedAt) return;
   if (S.stage === 'rest') { beep(2, true); lastBeepSec = -1; return endRest(); }
   if (S.stage === 'ex' && S.running) { beep(2, true); return recordTimed(); }
   if ((S.stage === 'warmup' || S.stage === 'stretch') && !S.alerted) { S.alerted = true; beep(2, true); save(); }
@@ -345,7 +404,7 @@ async function onClick(ev) {
     if (S.stage === 'warmup') { S.rw = secs; return toFirstExercise(); }
     S.st = secs; return go('watch-stop');
   }
-  if (a === 'set-start') { const now = Date.now(); beep(1); return go('ex', { running: true, shownAt: now, runEnd: cur().t === 't' ? now + cur().p[3] * 1000 : 0 }); }
+  if (a === 'set-start') { const now = Date.now(); beep(1); lastPhase = ''; return go('ex', { running: true, shownAt: now, runEnd: cur().t === 't' ? now + cur().p[3] * 1000 : 0 }); }
   if (a === 'set-stop') return cur().t === 't' ? recordTimed() : recordSet(0);
   if (a === 'skip-set') return recordSet(1);
   if (a === 'skip-ex') { const e = cur(); while (e.s.length < e.p[0]) { e.s.push([0, 0, 0, 0, 2]); (S.hist ||= []).push(S.ei); } S.lastRef = null; return afterSet(false); }
@@ -355,6 +414,8 @@ async function onClick(ev) {
   if (a === 'rest-skip') return endRest();
   if (a === 'drank') { S.acqua++; el.querySelector('#wk-banner').hidden = true; save(); return toast('Bene, continua così'); }
   if (a === 'macro') return openMacro();
+  if (a === 'pause') return togglePause();
+  if (a === 'note') return openNote();
   if (a === 'end') return openEnd();
   if (a === 'finish') return finish();
   if (a === 'close') return closeDone();
@@ -377,6 +438,23 @@ function openMacro() {
   macro.open();
 }
 
+// ─── Nota durante l'allenamento (finisce nelle note della sessione) ────────
+const noteSheet = createSheet({ title: 'Nota', body: `
+  <div class="stack"><textarea class="input" id="nt-txt" rows="5" placeholder="Carichi, sensazioni, cose da cambiare…"></textarea>
+    <button type="button" class="btn accent block" id="nt-save">Salva la nota</button></div>` });
+function openNote() {
+  if (!S) return;
+  noteSheet.$('#nt-txt').value = S.note || '';
+  noteSheet.open();
+  setTimeout(() => noteSheet.$('#nt-txt').focus(), 250);
+}
+noteSheet.$('#nt-save').addEventListener('click', () => {
+  if (!S) return noteSheet.close();
+  S.note = noteSheet.$('#nt-txt').value.trim(); save();
+  noteSheet.close(); render();
+  toast(S.note ? 'Nota salvata' : 'Nota tolta');
+});
+
 // ─── Termina prima del previsto ──────────────────────────────────────────
 const endSheet = createSheet({ title: 'Terminare l\'allenamento?', body: `
   <div class="stack"><button type="button" class="btn accent block" id="en-keep">Continua</button>
@@ -390,7 +468,7 @@ function openEnd() {
   endSheet.open();
 }
 endSheet.$('#en-keep').addEventListener('click', () => endSheet.close());
-endSheet.$('#en-save').addEventListener('click', () => { endSheet.close(); go('watch-stop'); });
+endSheet.$('#en-save').addEventListener('click', () => { endSheet.close(); unpause(); go('watch-stop'); });
 endSheet.$('#en-drop').addEventListener('click', e => {
   if (!dropArmed) { dropArmed = true; e.currentTarget.textContent = 'Tocca ancora per confermare'; return; }
   endSheet.close(); store.del(KEY); close();
@@ -401,9 +479,9 @@ function buildDoc() {
   const fine = Date.now();
   return {
     v: 2, data: dateKey(new Date(S.startedAt)), allenamentoId: S.planId, allenamentoNome: S.planName, schedaNome: S.schedaName,
-    durata: Math.max(1, Math.round((fine - S.startedAt) / 60000)), ini: S.startedAt, fine, rw: S.rw || 0, st: S.st || 0, acqua: S.acqua || 0,
+    durata: Math.max(1, Math.round((fine - S.startedAt - (S.pauseTot || 0)) / 60000)), ini: S.startedAt, fine, rw: S.rw || 0, st: S.st || 0, acqua: S.acqua || 0,
     es: S.exs.filter(x => x.s.length).map(x => ({ n: x.n, g: x.g, t: x.t, p: x.p, s: x.s })),
-    feedback: null, note: '',
+    feedback: null, note: S.note || '', ...(S.pauseTot ? { pausa: Math.round(S.pauseTot / 1000) } : {}),
   };
 }
 /**
@@ -412,7 +490,7 @@ function buildDoc() {
  */
 async function finish() {
   const doc = buildDoc();
-  S.durata = doc.durata; S.feedback = null; S.note = ''; S.saveDoc = doc;
+  S.durata = doc.durata; S.feedback = null; S.note = doc.note; S.saveDoc = doc;
   const pend = store.get(PENDING) || [];
   pend.push(doc); store.set(PENDING, pend);                         // finché non è confermato, resta qui
   savePromise = addSession(doc).then(id => {
@@ -442,7 +520,7 @@ async function finish() {
 async function closeDone() {
   const note = el.querySelector('#wk-note')?.value.trim() || '', fb = S.feedback, doc = S.saveDoc, data = doc.data, p = savePromise;
   close();
-  if (fb || note) {
+  if (fb || note !== (doc.note || '')) {
     const pend = store.get(PENDING) || [];
     store.set(PENDING, pend.some(d => d.fine === doc.fine) ? pend.map(d => (d.fine === doc.fine ? { ...d, feedback: fb, note } : d)) : [...pend, { ...doc, feedback: fb, note }]);
     const saved = p.then(id => updateSession(id, { feedback: fb, note }))
