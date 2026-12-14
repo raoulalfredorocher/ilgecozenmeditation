@@ -1,13 +1,17 @@
 /**
  * profile.js — il profilo si compila una volta sola (sesso, età, altezza, peso,
  * % di grasso facoltativa, attività). Da qui si ricava il TDEE usato nei Risultati.
+ * Se c'è la bilancia smart (Zepp Life), peso e % di grasso arrivano da lì: in cima l'ultima pesata e i grafici.
  */
 import { createSheet, toast } from '../../ui/dialog.js';
 import { COUNTRIES, ageFromBirth } from '../../core/vita.js';
-import { state, ACTIVITY, calcTdee, stepsKcal, saveProfile, dateKey } from './state.js';
+import { state, ACTIVITY, calcTdee, stepsKcal, saveProfile, dateKey, profileAt } from './state.js';
+import { bilanciaHtml } from './bilancia.js';
+import { bindChartReadouts } from '../../core/salute-charts.js';
 
 const sheet = createSheet({ title: 'Il mio profilo', body: `
   <div class="stack">
+    <div id="pf-bil"></div>
     <div class="segmented" role="group" aria-label="Sesso"><button type="button" data-sex="M" aria-pressed="true">Uomo</button><button type="button" data-sex="F" aria-pressed="false">Donna</button></div>
     <div class="grid-2">
       <div class="field"><label class="field-lbl" for="pf-nasc">Data di nascita</label><input class="input" id="pf-nasc" type="date"/></div>
@@ -25,7 +29,9 @@ const sheet = createSheet({ title: 'Il mio profilo', body: `
     <div id="pf-hist"></div>
     <button type="button" class="btn accent block" id="pf-ok">Salva</button>
   </div>` });
-let sex = 'M';
+let sex = 'M', periodo = '30';
+const drawBilancia = () => { sheet.$('#pf-bil').innerHTML = bilanciaHtml(state.bilancia, periodo); };
+bindChartReadouts(sheet.$('#pf-bil'));
 const form = () => ({
   sesso: sex, eta: sheet.$('#pf-eta').value, altezza: sheet.$('#pf-alt').value, peso: sheet.$('#pf-peso').value,
   bf: sheet.$('#pf-bf').value, lavoro: sheet.$('#pf-act').value,
@@ -54,6 +60,8 @@ function preview() {
 sheet.el.addEventListener('input', e => { if (e.target.id === 'pf-nasc') syncAge(); preview(); });
 sheet.el.addEventListener('change', e => { if (e.target.id === 'pf-nasc') { syncAge(); preview(); } });
 sheet.el.addEventListener('click', e => {
+  const bp = e.target.closest('[data-bper]');
+  if (bp) { periodo = bp.dataset.bper; drawBilancia(); return; }
   const s = e.target.closest('[data-sex]');
   if (!s) return;
   sex = s.dataset.sex;
@@ -81,13 +89,16 @@ export function openProfile() {
   sheet.$('#pf-eta').value = p.eta || '';
   syncAge();
   sheet.$('#pf-alt').value = p.altezza || '';
-  sheet.$('#pf-peso').value = p.peso || '';
-  sheet.$('#pf-bf').value = p.bf || '';
+  // peso e grasso di oggi: dall'ultima pesata della bilancia, se c'è (altrimenti l'ultima misura a mano)
+  const oggi = profileAt(dateKey());
+  sheet.$('#pf-peso').value = oggi.peso || '';
+  sheet.$('#pf-bf').value = oggi.bf || '';
   sheet.$('#pf-act').value = p.lavoro || '1.375';
   sheet.$('#pf-passi').value = p.passi || '';
   sheet.$('#pf-date').value = dateKey();
   history = (p.history || []).map(x => ({ ...x }));
   drawHistory();
+  drawBilancia();
   preview();
   sheet.open();
 }

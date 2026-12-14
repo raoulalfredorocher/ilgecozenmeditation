@@ -6,6 +6,7 @@ Gira da solo ogni ora con GitHub Actions (.github/workflows/sync-zepp.yml), grat
   • allenamenti (pesi, tapis roulant, cyclette…) con kcal e battiti → users/{uid}/allenamenti_registro
     (si agganciano alla sessione fatta nell'app alla stessa ora; altrimenti diventano sessioni "Dall'orologio")
   • dati del giorno (passi, battiti, sonno, ossigeno, respirazione) → users/{uid}/direction/salute_giorni
+  • pesate della bilancia (Zepp Life, stesso account): peso, % grasso, acqua, muscoli… → salute_giorni.bilancia
 Legge Zepp con la libreria open source zepp-mcp (API non ufficiale di Zepp: può cambiare senza preavviso).
 
 SICUREZZA — il servizio NON ha una chiave di amministratore. Accede a Firebase con un utente dedicato
@@ -27,7 +28,7 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from zepp_mcp import client as api, decode, workouts
+from zepp_mcp import body, client as api, decode, workouts
 
 TZ = ZoneInfo("Europe/Rome")
 DAYS_BACK = int(os.environ.get("ZEPP_DAYS_BACK", "10"))
@@ -262,6 +263,32 @@ def fasi_notte(row):
         return ""
 
 
+# campi della bilancia (zepp_mcp.body) → nomi dell'app
+BILANCIA = {"body_fat_percent": "grasso", "body_water_percent": "acqua", "muscle_rate": "muscoli", "bone_mass_kg": "ossa",
+            "visceral_fat_rating": "viscerale", "basal_metabolism_kcal": "metabolismo", "protein_percent": "proteine",
+            "body_score": "punteggio", "muscle_age": "etaMetabolica", "ideal_weight_kg": "pesoIdeale"}
+
+
+def pesate(items):
+    """Pesate di weightRecords → { giorno: {peso, grasso, …, ora} }.
+    Per ogni giorno vale l'ultima pesata completa (con la % di grasso, cioè fatta a piedi nudi); se non ce n'è, l'ultima."""
+    out = {}
+    for it in items:
+        r = body.normalise(it)
+        if not r.get("weight_kg") or not r.get("date"):
+            continue
+        t = datetime.fromisoformat(r["date"]).astimezone(TZ)
+        o = {"peso": round(float(r["weight_kg"]), 2), "ora": t.strftime("%H:%M"), "ts": int(t.timestamp() * 1000)}
+        if r.get("bmi"): o["bmi"] = round(float(r["bmi"]), 1)
+        for k, v in (r.get("body_composition") or {}).items():
+            if k in BILANCIA: o[BILANCIA[k]] = v
+        d = t.date().isoformat()
+        p = out.get(d)
+        if not p or ("grasso" in o, o["ts"]) > ("grasso" in p, p["ts"]):
+            out[d] = o
+    return out
+
+
 def main():
     for k in ("ZEPP_EMAIL", "ZEPP_PASSWORD", "ZEPP_SYNC_PASSWORD", "FIREBASE_UID"):
         if not os.environ.get(k):
@@ -361,6 +388,20 @@ def main():
         log(f"Curve: {len(tenute)} giorni")
     except Exception as e:  # noqa: BLE001 - dettaglio facoltativo: non deve fermare il resto
         log(f"curve non salvate ({type(e).__name__})")
+
+    # ── bilancia (Zepp Life sullo stesso account): tutte le pesate, una per giorno ──
+    try:
+        r = api.weight_records(zc, limit=200)
+        bil = pesate(api.parse_weight_items(r.data)) if r.status == "ok" else {}
+        if r.status != "ok":
+            log(f"Bilancia: {r.status}")
+        giorni = sorted(bil)
+        for i in range(0, len(giorni), 40):   # a blocchi: con troppi campi l'indirizzo diventa troppo lungo
+            parte = {d: bil[d] for d in giorni[i:i + 40]}
+            patch(token, f"users/{uid}/direction/salute_giorni", {"bilancia": parte}, [f"bilancia.`{d}`" for d in parte])
+        log(f"Bilancia: {len(bil)} giorni con pesate" + (f" (ultima: {max(bil)})" if bil else ""))
+    except Exception as e:  # noqa: BLE001 - dato extra: non deve fermare il resto
+        log(f"bilancia non letta ({type(e).__name__})")
 
     # ── allenamenti ────────────────────────────────────────────────────
     out = api.workout_history(zc, start, end)

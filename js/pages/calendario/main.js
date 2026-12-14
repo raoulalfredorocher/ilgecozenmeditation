@@ -9,7 +9,7 @@ import { waitForUser } from '../../core/auth-guard.js';
 import { icon } from '../../ui/icons.js';
 import { createSheet } from '../../ui/dialog.js';
 import { escapeHtml as esc } from '../../core/dom.js';
-import { AREAS, loadRange, loadProfile, areasOf, dateKey, parseKey, addDays, watchSyncTs } from '../../core/attivita.js';
+import { AREAS, loadRange, loadProfile, areasOf, dateKey, parseKey, addDays, watchSyncTs, bilanciaLetta } from '../../core/attivita.js';
 import { dayBalance, isForza, MIN_ALLENAMENTO } from '../../core/bilancio.js';
 import { toast } from '../../ui/dialog.js';
 import { db, auth } from '../../core/db.js';
@@ -58,7 +58,7 @@ async function load() {
   const token = `${view}:${from}`;
   render();                                       // subito lo scheletro del periodo, poi arrivano i dati
   const [d, pr] = await Promise.all([loadRange(from, to), loadProfile()]);
-  profile = pr;
+  profile = pr ? { ...pr, bilancia: bilanciaLetta } : null;   // il peso di ogni giorno arriva dalla bilancia, se c'è
   if (`${view}:${span()[0]}` !== token) return;   // nel frattempo si è cambiato periodo
   data = d;
   render();

@@ -88,7 +88,9 @@ export function totals(meals = []) {
 
 export { calcTdee, stepsKcal };
 /** Peso e % di grasso valevoli in una data (vedi core/bilancio.js). */
-export const profileAt = key => profileOn(state.profile, key);
+export const profileAt = key => profileOn(profileFull(), key);
+/** Profilo con le pesate della bilancia (peso e % di grasso di ogni giorno arrivano da lì, vedi core/bilancio.js). */
+export const profileFull = () => ({ ...state.profile, bilancia: state.bilancia });
 /**
  * L'allenamento di un giorno, con la sua origine:
  *   • oggi e giorni passati: contano solo le kcal misurate dall'orologio sugli allenamenti fatti davvero (mai stime);
@@ -111,7 +113,7 @@ export function workoutOn(key, planType = 'Riposo') {
  */
 export function tdeeParts(key = dateKey(), planType = 'Riposo') {
   const w = workoutOn(key, planType), reg = w.source === 'registro';
-  const b = dayBalance(state.profile, key, {
+  const b = dayBalance(profileFull(), key, {
     passi: state.health?.[key]?.passi,                           // i passi veri dell'orologio, se ci sono (altrimenti quelli del profilo)
     kcalAllenamento: reg ? w.kcal : 0, minutiAllenamento: reg ? w.min : 0, forza: w.forza, sessioni: reg ? w.sessioni : undefined,
   });
@@ -185,6 +187,7 @@ export const state = {
   profile: {},          // profilo dell'utente (una volta sola)
   customFoods: [],
   health: {},           // dati dell'orologio per giorno (passi, battito a riposo…), da Apple Salute
+  bilancia: {},         // pesate della bilancia per giorno: { 'AAAA-MM-GG': { peso, grasso, acqua, muscoli, ossa, viscerale, metabolismo, bmi, ora } }
   workouts: {},         // allenamenti fatti davvero (dal registro): { 'AAAA-MM-GG': { n, kcal|null } }
   ready: { diet: false, diary: false, recipes: false, diets: false },
 };
@@ -338,7 +341,7 @@ export function startSync() {
     // quando sono arrivati entrambi (o uno dei due ha dato errore); poi uno a ogni aggiornamento.
     let watch = {}, manual = {}, gotW = false, gotM = false;
     const upd = () => { if (!gotW || !gotM) return; state.health = mergeManual(watch, manual); emit('health'); };
-    try { onSnapshot(fsDoc(db, 'users', uid, 'direction', 'salute_giorni'), snap => { watch = snap.exists() ? (snap.data().days || {}) : {}; gotW = true; upd(); }, err => { console.warn('salute', err); gotW = true; upd(); }); } catch (e) { console.warn('salute', e); gotW = true; }
+    try { onSnapshot(fsDoc(db, 'users', uid, 'direction', 'salute_giorni'), snap => { watch = snap.exists() ? (snap.data().days || {}) : {}; state.bilancia = snap.exists() ? (snap.data().bilancia || {}) : {}; gotW = true; upd(); }, err => { console.warn('salute', err); gotW = true; upd(); }); } catch (e) { console.warn('salute', e); gotW = true; }
     try { onSnapshot(fsDoc(db, 'users', uid, 'direction', 'salute_manuale'), snap => { manual = snap.exists() ? (snap.data().days || {}) : {}; gotM = true; upd(); }, err => { console.warn('salute manuale', err); gotM = true; upd(); }); } catch (e) { console.warn('salute manuale', e); gotM = true; upd(); }
   });
   subscribeRecipes(list => { state.recipes = list; state.ready.recipes = true; emit('recipes'); });

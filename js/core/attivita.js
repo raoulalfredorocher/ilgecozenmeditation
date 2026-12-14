@@ -27,6 +27,8 @@ export const addDays = (k, n) => { const d = parseKey(k); d.setDate(d.getDate() 
 const num = v => +v || 0;
 /** Ora (ms) dell'ultima lettura di Zepp, dall'ultimo loadRange che ha letto i dati dell'orologio (null se mai). */
 export let watchSyncTs = null;
+/** Pesate della bilancia (salute_giorni.bilancia) lette dall'ultimo loadRange con la fonte 'salute': servono al peso del giorno nel fabbisogno. */
+export let bilanciaLetta = {};
 
 /**
  * Attività dal giorno `from` al giorno `to` (compresi, 'AAAA-MM-GG').
@@ -83,6 +85,7 @@ export async function loadRange(from, to, fonti = null) {
     salute: async () => {
       const [snap, man] = await Promise.all([getDoc(doc(db, 'users', uid, 'direction', 'salute_giorni')), getDoc(doc(db, 'users', uid, 'direction', 'salute_manuale'))]);
       watchSyncTs = snap.exists() ? (snap.data().sync?.ts ?? null) : null;
+      bilanciaLetta = snap.exists() ? (snap.data().bilancia || {}) : {};
       const all = mergeManual(snap.exists() ? (snap.data().days || {}) : {}, man.exists() ? (man.data().days || {}) : {});
       Object.keys(all).filter(k => k >= from && k <= to).forEach(k => { day(k).salute = all[k]; });
     },
