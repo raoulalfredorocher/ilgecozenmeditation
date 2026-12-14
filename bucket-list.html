@@ -14,6 +14,9 @@
   <script src="js/ui/theme-boot.js"></script>
   <link rel="stylesheet" href="styles/tokens.css"/>
   <link rel="stylesheet" href="styles/zen.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"/>
   <style>
     /* ── Bucket List: stile "La mia storia" ── */
     .progress-card {
@@ -91,6 +94,29 @@
     .qt-prev { display: flex; gap: var(--space-3); align-items: center; }
     .qt-prev audio { width: 100%; height: 40px; }
     .fa-hint { font-size: var(--fs-xs); color: var(--muted); line-height: 1.5; }
+
+    /* ── Stile netto della Home: schede piatte, bordo sottile, Geist, blu e rosa del logo. Chiaro e scuro seguono il tema. ── */
+    .zen-main { --hn-card: #FFFFFF; --hn-line: #E7E5E4; --hn-text: #0A0A0A; --hn-blue: var(--geco-blue); --hn-pink: #E07C93; }
+    :root[data-theme="dark"] .zen-main { --hn-card: #161618; --hn-line: #26262A; --hn-text: #F5F5F4; --hn-pink: #F0A6B5; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .zen-main { --hn-card: #161618; --hn-line: #26262A; --hn-text: #F5F5F4; --hn-pink: #F0A6B5; } }
+    .progress-card, .bl-card { background: var(--hn-card); border: 1px solid var(--hn-line); border-radius: 12px; box-shadow: none; color: var(--hn-text); }
+    .progress-card::before, .bl-card::before, .bl-num { display: none; }
+    .progress-card { padding: 18px; }
+    .progress-card .zen-eyebrow { font: 500 var(--fs-xs)/1 'Geist', var(--font); letter-spacing: .08em; }
+    .progress-card .row b { font: 500 2.5rem/1 'Geist', var(--font); letter-spacing: -.04em; }
+    .progress-card .row .zen-muted { font: 400 var(--fs-md) 'Geist', var(--font); font-style: normal; }
+    .progress-card .pct { font: 500 1.75rem/1 'Geist', var(--font); letter-spacing: -.03em; color: var(--hn-pink); opacity: 1; }
+    .progress-card .meter-track { height: 4px; background: var(--hn-line); }
+    .progress-card .meter-fill { background: var(--hn-blue); }
+    .bl-card { --t: var(--hn-blue) !important; }
+    .bl-card:nth-child(even) { --t: var(--hn-pink) !important; }
+    .bl-card.has-img { border-color: transparent; }
+    .bl-text { padding: 14px 16px; }
+    .bl-title, .bl-card.w .bl-title, .bl-card.t .bl-title, .bl-card.hero .bl-title { font: 500 1rem/1.25 'Geist', var(--font); letter-spacing: -.015em; }
+    .bl-meta { font: 400 var(--fs-sm)/1.4 'Geist', var(--font); }
+    .bl-ic { left: 16px; top: 16px; width: auto; height: auto; border-radius: 0; background: none; }
+    .bl-ic .icon { width: 22px; height: 22px; stroke-width: 1.6; }
+    .bl-stamp { font-family: 'Geist', var(--font); border-radius: 4px; }
   </style>
 </head>
 <!-- Bucket List: logica in js/pages/bucket-list/main.js -->

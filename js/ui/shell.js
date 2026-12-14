@@ -100,14 +100,14 @@ function buildTabbar() {
   nav.innerHTML = `
     <button class="zen-tab" type="button" id="zen-tab-assistant" aria-label="Assistente">${icon('chat')}</button>
     ${addSel ? `<button class="zen-tab add" type="button" aria-label="${escapeHtml(body.dataset.addLabel || 'Aggiungi')}">${icon(body.dataset.addIcon || 'plus')}</button>` : ''}
-    <a class="zen-tab" href="index.html" aria-label="Home"${current('home')}>${icon('home')}</a>
+    ${addSel ? '' : `<a class="zen-tab" href="index.html" aria-label="Home"${current('home')}>${icon('home')}</a>`}
     <button class="zen-tab" type="button" data-open-sheet="zen-profile" aria-label="Profilo" id="zen-tab-profile">${icon('user')}</button>`;
   body.append(nav);
 
   nav.querySelector('#zen-tab-assistant').addEventListener('click', openAssistant);
 
   // Scorciatoia nascosta: tenendo premuto "Home" per un secondo e mezzo compaiono le misure dello schermo
-  const gridBtn = nav.querySelector('a[href="index.html"]');
+  const gridBtn = nav.querySelector('a[href="index.html"]') || nav.querySelector('#zen-tab-profile');
   let pressTimer;
   gridBtn.addEventListener('touchstart', () => {
     pressTimer = setTimeout(() => { gridBtn.dataset.long = '1'; openScreenReport(); }, 1500);
