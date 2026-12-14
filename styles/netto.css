@@ -153,3 +153,38 @@ body.nt .vg-add { border: 1px dashed var(--hn-line); color: var(--hn-blue); }
 /* Intestazioni senza numero (es. "Dove guardare", "Metronomo"): semplice etichetta di sezione, non una scheda */
 body.nt :is(.gz.head:not(:has(.big)), .fa-head:not(:has(.fa-bign))) { background: none !important; border: 0 !important; min-height: 0; padding: 0 !important; margin-top: var(--space-2); }
 body.nt :is(.gz.head:not(:has(.big)) .lbl, .fa-head:not(:has(.fa-bign)) .zen-eyebrow) { font: 500 .6875rem/1.2 'Geist', var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+/* ── Personal brand ── */
+body.nt .piece { background: var(--hn-card) !important; border: 1px solid var(--hn-line) !important; border-radius: 12px !important; box-shadow: none !important; }
+body.nt .piece .tx::before { display: none !important; }
+body.nt .piece .tx { padding-left: var(--space-3) !important; }
+body.nt .ph { background: var(--hn-soft) !important; }
+body.nt .ph b { font-family: 'Geist', var(--font); font-weight: 300; color: var(--hn-blue); }
+body.nt .piece:nth-child(even) .ph b { color: var(--hn-pink); }
+body.nt .piece .sl { background: var(--hn-card); border: 1px solid var(--hn-line); color: var(--hn-text); }
+body.nt .gap { border-color: var(--hn-line); }
+body.nt .ask-in { border-bottom-color: var(--hn-line); font-family: 'Geist', var(--font); }
+body.nt :is(.look h2, .isec h3, .shelf-h) { font-family: 'Geist', var(--font); font-weight: 600; letter-spacing: -.025em; }
+
+/* ── Finanza (pagina con il suo vecchio foglio di stile: si ritoccano le sue variabili e i suoi componenti) ── */
+body.nt.fz { --border: var(--hn-line); --card: var(--hn-card); --surface: var(--hn-soft); --input-bg: var(--hn-card); --primary: var(--hn-blue); --text: var(--hn-text); }
+body.nt.fz, body.nt.fz :is(input, select, button, textarea) { font-family: 'Geist', var(--font); }
+body.nt.fz :is(.mp-card, .asset-card, .account-card, .grand-summary, .patrimonio-total) {
+  background: var(--hn-card); border: 1px solid var(--hn-line); border-radius: 12px; box-shadow: none; color: var(--hn-text); }
+body.nt.fz :is(.grand-summary-title, .grand-summary-label, .patrimonio-total-label) { color: var(--muted); opacity: 1; }
+body.nt.fz .gs-inv, body.nt.fz .gs-inv.neg { background: var(--hn-soft); border: 1px solid var(--hn-line); border-radius: 10px; color: var(--hn-text); }
+body.nt.fz .gs-inv.neg { border-color: var(--hn-pink); }
+body.nt.fz .gs-inv-v span, body.nt.fz .patrimonio-total-value { font-weight: 300; letter-spacing: -.03em; }
+body.nt.fz .acc-inv-badge { background: var(--hn-soft); color: var(--hn-pink); }
+body.nt.fz :is(.section-title, .grand-summary-title, label, .mp-hero .l, .fl-h, .pat-modal-list-title) { letter-spacing: .08em; }
+body.nt.fz .section-title { font: 500 .6875rem/1.2 'Geist', var(--font); text-align: left; }
+body.nt.fz :is(.filter-chip, .mp-seg button, .refresh-btn) { background: none; border: 1px solid var(--hn-line); border-radius: 999px; color: var(--hn-text); letter-spacing: 0; }
+body.nt.fz :is(.filter-chip.active, .mp-seg button.on) { background: var(--hn-text); border-color: transparent; color: var(--hn-card); }
+body.nt.fz .btn-primary { background: var(--hn-text); color: var(--hn-card); border-radius: 10px; letter-spacing: 0; font-weight: 500; }
+body.nt.fz :is(.btn-outline, .btn-add) { border: 1px solid var(--hn-line); border-radius: 10px; letter-spacing: 0; }
+body.nt.fz .btn-add { border-style: dashed; background: none; color: var(--hn-blue); }
+body.nt.fz :is(input, select) { border: 1px solid var(--hn-line); border-radius: 10px; }
+body.nt.fz .radio-chip label { border: 1px solid var(--hn-line); border-radius: 10px; letter-spacing: 0; }
+body.nt.fz .radio-chip input:checked + label { background: var(--hn-text); border-color: transparent; color: var(--hn-card); }
+body.nt.fz :is(.modal-sheet, .pat-modal-sheet) { background: var(--hn-card); }
+body.nt.fz :is(.modal-title, .pat-modal-title) { letter-spacing: -.01em; }
