@@ -15,19 +15,18 @@
   <link rel="stylesheet" href="styles/tokens.css"/>
   <link rel="stylesheet" href="styles/zen.css"/>
   <style>
-    /* Home: solo il mosaico delle sezioni e il footer */
-    .home-tiles { padding-top: var(--space-2); }
-    /* Pulsantoni: blu e rosa alternati, solo il titolo (leggero, centrato), senza numeri né icone */
-    #home-tiles .hc { --t: var(--geco-blue) !important; }
-    #home-tiles .hc:nth-child(even) { --t: #F0A6B5 !important; }   /* rosa del logo */
-    #home-tiles .hc-meta, #home-tiles .hc-desc { display: none; }
-    #home-tiles .hc-ic { display: none; }
-    #home-tiles .hc { justify-content: center; padding: var(--space-3) var(--space-4) var(--space-3) calc(var(--space-4) + 6px); }
-    #home-tiles .hc-title, #home-tiles .hc.w .hc-title, #home-tiles .hc.t .hc-title {
-      font: 400 1.125rem/1.3 var(--font); letter-spacing: .01em; padding-right: 0; }
-    #home-tiles .hc:nth-child(even) { background: linear-gradient(120deg, color-mix(in srgb, var(--t) 30%, var(--card)), var(--card) 72%); }
-    #home-tiles .hc-num { display: none; }
-    #home-tiles .hc.w .hc-title, #home-tiles .hc.w .hc-meta { padding-right: 0; }
+    /* Home minimalista: titolo sottile e un elenco pulito delle sezioni */
+    body[data-tab="home"] .zen-header-title span { font: 200 1.125rem/1 var(--font); letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
+    body[data-tab="home"] .zen-header-title img { height: 20px; width: auto; }
+    .home-list { margin-top: var(--space-2); background: var(--card); border: .5px solid var(--border); border-radius: 18px; overflow: hidden; }
+    .home-row { position: relative; display: flex; align-items: center; gap: 14px; height: 58px; padding: 0 20px; color: var(--text); text-decoration: none; font: 400 1rem/1.3 var(--font); }
+    .home-row + .home-row { border-top: .5px solid var(--border); }
+    .home-row::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--geco-blue); flex-shrink: 0; }
+    .home-row:nth-child(even)::before { background: #F0A6B5; }   /* rosa del logo */
+    .home-row .chev { margin-left: auto; color: var(--muted); display: inline-flex; }
+    .home-row .chev .icon { width: 16px; height: 16px; transform: rotate(180deg); }
+    .home-row:active { background: color-mix(in srgb, var(--text) 4%, transparent); }
+
     .bday-initials {
       width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
       background: var(--sakura-soft); color: var(--bark); font-weight: 600; font-size: var(--fs-sm); flex-shrink: 0;
@@ -72,9 +71,7 @@
     </section>
 
     <!-- Sezioni -->
-    <section class="home-tiles" aria-label="Sezioni">
-      <nav id="home-tiles" aria-label="Sezioni"></nav>
-    </section>
+    <nav class="home-list" id="home-list" aria-label="Sezioni"></nav>
 
     <footer class="closing">
       <div class="site"><a href="https://www.ilgecozen.it" target="_blank" rel="noopener">www.ilgecozen.it</a> · Il Geco Zen</div>
@@ -82,9 +79,9 @@
   </main>
 
   <script type="module">
-    /* Home: mosaico delle sezioni e compleanni in arrivo. */
+    /* Home: elenco delle sezioni e compleanni in arrivo. */
     import { SECTION_GROUPS } from './js/ui/sections.js';
-    import { renderCards } from './js/ui/cards.js';
+    import { icon } from './js/ui/icons.js';
     import { getBirthdayContacts } from './js/core/db.js';
     import { waitForUser } from './js/core/auth-guard.js';
     import { escapeHtml } from './js/core/dom.js';
@@ -92,7 +89,8 @@
     const HOME = ['bucket-list.html', 'direzione.html', 'alimentazione.html', 'allenamento.html', 'meditazione.html',
       'passioni.html', 'armonia-sociale.html', 'salute-mentale.html', 'contributo-al-mondo.html', 'calendario.html', 'salute.html'];
     const byHref = Object.fromEntries(SECTION_GROUPS.flatMap(g => g.items).map(s => [s.href, s]));
-    renderCards(document.getElementById('home-tiles'), HOME.map(href => byHref[href]));
+    document.getElementById('home-list').innerHTML = HOME.map(href => byHref[href]).map(e =>
+      `<a class="home-row" href="${escapeHtml(e.href)}"><span>${escapeHtml(e.title)}</span><span class="chev" aria-hidden="true">${icon('back')}</span></a>`).join('');
 
     /* ── Utente: compleanni in arrivo ── */
     waitForUser().then(async () => {
