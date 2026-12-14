@@ -103,9 +103,6 @@
     .g-tag.mac { background: color-mix(in srgb, var(--hn-blue) 14%, transparent); color: var(--hn-blue); }
     .g-tag.mic { background: color-mix(in srgb, var(--hn-pink) 18%, transparent); color: color-mix(in srgb, var(--hn-pink) 75%, var(--hn-text)); }
     .g-none { font-size: var(--fs-sm); color: var(--muted); font-style: italic; padding: 4px 0; }
-    .g-add { display: flex; gap: 8px; margin-top: 12px; }
-    .g-add button { flex: 1; min-height: 34px; border-radius: 8px; border: 1px dashed var(--hn-line); background: none; color: var(--muted); font: 500 var(--fs-sm) 'Geist', var(--font); cursor: pointer; }
-    .g-add button:active { background: var(--hn-soft); }
 
     /* Fogli */
     .sheet-body { display: flex; flex-direction: column; gap: 14px; }
@@ -164,6 +161,7 @@
       <div class="sheet-body">
         <textarea class="input" id="ed-input" rows="4"></textarea>
         <div class="mac-pick" id="ed-macros" hidden></div>
+        <button class="btn" type="button" id="ed-delete" hidden style="color:#C0392B">Elimina</button>
         <div class="grid-2">
           <button class="btn" type="button" id="ed-cancel">Annulla</button>
           <button class="btn accent" type="button" id="ed-save">Salva</button>

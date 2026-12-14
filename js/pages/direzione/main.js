@@ -7,7 +7,8 @@
  *   users/{uid}/direction/data       { v: 2, values: { amore, prosperita, serenita }, mission,
  *                                      sections: [{ id, kanji, title, icon, intro, areas: [{ id, name, group, sub, ragione, missione }] }] }
  *   users/{uid}/direction/obiettivi  { v: 2, goals: { <idArea>: { macro: [{ n, t }], micro: [{ m: ['M1'], t }] } } }
- * Ogni testo si modifica con un tocco; un goal svuotato viene tolto.
+ * Ogni testo si modifica con un tocco. I goal si leggono, si modificano e si eliminano (niente aggiunta, niente spunte).
+ * In Goals compaiono solo le aree che hanno goal (Nutrimento dell'anima resta solo nelle aree di vita).
  */
 import { waitForUser } from '../../core/auth-guard.js';
 import { db, auth } from '../../core/db.js';
@@ -48,8 +49,11 @@ show(/^#(goals|obiettivi)$/.test(location.hash) ? 'goals' : 'dir');
 
 // ─── Foglio di modifica ──────────────────────────────────────────────────
 const edOv = document.getElementById('ed-overlay'), edIn = document.getElementById('ed-input'), edMac = document.getElementById('ed-macros');
-let onSave = null, macSel = null;
-function edit(label, value, save, { macros = null, picked = [] } = {}) {
+const edDel = document.getElementById('ed-delete');
+let onSave = null, onDelete = null, macSel = null;
+function edit(label, value, save, { macros = null, picked = [], del = null } = {}) {
+  onDelete = del;
+  edDel.hidden = !del; delete edDel.dataset.sure; edDel.textContent = 'Elimina';
   document.getElementById('ed-label').textContent = label;
   edIn.value = value || '';
   onSave = save;
@@ -67,10 +71,16 @@ edMac.addEventListener('click', e => {
   b.setAttribute('aria-pressed', String(macSel.has(b.dataset.m)));
 });
 document.getElementById('ed-cancel').addEventListener('click', () => closeSheet(edOv));
+// Elimina chiede un secondo tocco, per non perdere un goal per sbaglio
+edDel.addEventListener('click', () => {
+  if (!edDel.dataset.sure) { edDel.dataset.sure = '1'; edDel.textContent = 'Tocca di nuovo per eliminare'; return; }
+  closeSheet(edOv); onDelete?.();
+});
 edOv.addEventListener('click', e => { if (e.target === edOv) closeSheet(edOv); });
 document.getElementById('ed-save').addEventListener('click', () => {
   const v = edIn.value.trim();
   closeSheet(edOv);
+  if (!v && onDelete) return;   // un goal non resta mai vuoto: per toglierlo c'è Elimina
   onSave?.(v, macSel ? [...macSel].sort() : null);
 });
 const arOv = document.getElementById('ar-overlay');
@@ -202,7 +212,9 @@ function openArea(si, ai) {
 function renderGoals() {
   const el = document.getElementById('tab-goals');
   if (!D.sections.length) { el.innerHTML = '<div class="dr-card dr-empty">Nessun goal.</div>'; return; }
-  el.innerHTML = D.sections.map(s => {
+  const hasG = a => G.goals[a.id] && (G.goals[a.id].macro.length || G.goals[a.id].micro.length);
+  el.innerHTML = D.sections.filter(s => s.areas.some(hasG)).map(s0 => {
+    const s = { ...s0, areas: s0.areas.filter(hasG) };
     const nMac = s.areas.reduce((n, a) => n + (G.goals[a.id]?.macro.length || 0), 0);
     const nMic = s.areas.reduce((n, a) => n + (G.goals[a.id]?.micro.length || 0), 0);
     return `<section class="dr-card sec${open.goals.has(s.id) ? ' open' : ''}">
@@ -215,7 +227,6 @@ function renderGoals() {
           ${g.macro.length ? `<ul class="g-list">${g.macro.map((m, i) => `<li class="g-it"><span class="g-tag mac">${esc(m.n)}</span><button class="ed" type="button" data-g="${esc(a.id)}" data-k="macro" data-i="${i}">${esc(m.t)}</button></li>`).join('')}</ul>` : '<div class="g-none">Da definire</div>'}
           <div class="g-lbl">Micro goal</div>
           ${g.micro.length ? `<ul class="g-list">${g.micro.map((m, i) => `<li class="g-it"><span class="g-tag mic">${esc((m.m || []).join('·') || '—')}</span><button class="ed" type="button" data-g="${esc(a.id)}" data-k="micro" data-i="${i}">${esc(m.t)}</button></li>`).join('')}</ul>` : '<div class="g-none">Da definire</div>'}
-          <div class="g-add"><button type="button" data-add="macro" data-g="${esc(a.id)}">+ Macro</button><button type="button" data-add="micro" data-g="${esc(a.id)}">+ Micro</button></div>
         </div>`;
       }).join('')}</div>
     </section>`;
@@ -223,25 +234,17 @@ function renderGoals() {
 }
 /** Rinumera le macro (M1, M2…) e aggiorna i riferimenti dei micro dopo una cancellazione. */
 function renumber(g) {
-  const map = {};
+  const map = {};  // M2 eliminato: M3 diventa M2 e i micro che puntavano a M3 ora puntano a M2; quelli solo su M2 restano senza macro
   g.macro.forEach((m, i) => { map[m.n] = 'M' + (i + 1); m.n = 'M' + (i + 1); });
   g.micro.forEach(m => { m.m = (m.m || []).map(x => map[x]).filter(Boolean); });
 }
 document.getElementById('tab-goals').addEventListener('click', e => {
   if (toggle(e)) return;
-  const add = e.target.closest('[data-add]');
-  if (add) {
-    const g = goalsOf(add.dataset.g);
-    if (add.dataset.add === 'macro') return edit('Nuovo macro goal', '', t => { if (!t) return; g.macro.push({ n: 'M' + (g.macro.length + 1), t }); saveGoals(); renderGoals(); });
-    return edit('Nuovo micro goal', '', (t, m) => { if (!t) return; g.micro.push({ m: m || [], t }); saveGoals(); renderGoals(); }, { macros: g.macro });
-  }
   const b = e.target.closest('[data-k]'); if (!b) return;
-  const g = goalsOf(b.dataset.g), list = g[b.dataset.k], it = list[+b.dataset.i];
-  if (b.dataset.k === 'macro') {
-    edit(`Macro goal ${it.n} (svuota per togliere)`, it.t, t => { if (t) it.t = t; else { list.splice(+b.dataset.i, 1); renumber(g); } saveGoals(); renderGoals(); });
-  } else {
-    edit('Micro goal (svuota per togliere)', it.t, (t, m) => { if (t) { it.t = t; it.m = m; } else list.splice(+b.dataset.i, 1); saveGoals(); renderGoals(); }, { macros: g.macro, picked: it.m || [] });
-  }
+  const g = goalsOf(b.dataset.g), list = g[b.dataset.k], i = +b.dataset.i, it = list[i];
+  const del = () => { list.splice(i, 1); if (b.dataset.k === 'macro') renumber(g); saveGoals(); renderGoals(); };
+  if (b.dataset.k === 'macro') edit(`Macro goal ${it.n}`, it.t, t => { it.t = t; saveGoals(); renderGoals(); }, { del });
+  else edit('Micro goal', it.t, (t, m) => { it.t = t; it.m = m; saveGoals(); renderGoals(); }, { macros: g.macro, picked: it.m || [], del });
 });
 
 // ─── Avvio ──────────────────────────────────────────────────────────────
