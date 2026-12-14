@@ -24,9 +24,9 @@ const count = async (name, field, since) => { try { return (await getDocs(query(
 
 /** Catalogo: id, categoria, testo, difficoltà in funzione del livello, misura (>= base per le misure "di stato"). */
 export const CATALOGO = {
-  diario:      { cat: 'mente', n: lv => scale(lv, 1, 4, 10), text: n => `Scrivi ${n} ${pl(n, 'voce', 'voci')} nel diario di Salute Mentale`,
+  diario:      { cat: 'mente', n: lv => scale(lv, 1, 4, 10), text: n => `Scrivi ${n} ${pl(n, 'voce', 'voci')} nel Journal di Mental Health`,
     measure: async (c, x) => count('mental_diary', 'createdAt', x.since) },
-  storia:      { cat: 'mente', n: lv => scale(lv, 1, 9, 5), text: n => `Aggiungi ${n} ${pl(n, 'voce', 'voci')} alla tua storia (Salute Mentale)`,
+  storia:      { cat: 'mente', n: lv => scale(lv, 1, 9, 5), text: n => `Aggiungi ${n} ${pl(n, 'voce', 'voci')} alla tua storia (Mental Health)`,
     measure: async (c, x) => { try { const s = await getDoc(userDoc('salute_mentale', 'storia')); return (s.data()?.sections || []).reduce((a, sec) => a + (sec.entries || []).filter(e => (e.ts || 0) >= x.since).length, 0); } catch { return 0; } } },
   direzione:   { cat: 'mente', state: true, n: lv => scale(lv, 1, 7, 6), text: n => `Compila ${n} ${pl(n, 'nuovo campo', 'nuovi campi')} in Direction (valori, aree o missione)`,
     measure: async () => { try { const d = (await getDoc(userDoc('direction', 'data'))).data() || {}; let k = 0;

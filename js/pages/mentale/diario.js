@@ -59,7 +59,7 @@ function render() {
          <button type="button" data-jview="list" aria-pressed="${view === 'list'}">Elenco</button>
          <button type="button" data-jview="cal" aria-pressed="${view === 'cal'}">Calendario</button>
        </div>
-       ${view === 'list' ? `<input class="input j-search" id="j-search" type="search" placeholder="Cerca nel diario" value="${esc(search)}" autocomplete="off"/>` : ''}`
+       ${view === 'list' ? `<input class="input j-search" id="j-search" type="search" placeholder="Cerca nel journal" value="${esc(search)}" autocomplete="off"/>` : ''}`
     : '';
   $('j-search')?.addEventListener('input', e => { search = e.target.value; renderList(); });
   renderList();
@@ -388,7 +388,7 @@ async function exportCSV() {
 
 /** Menu dei tre puntini in alto, quando è aperto il Diario. */
 export function openDiaryMenu() {
-  showSheet('Diario', body => {
+  showSheet('Journal', body => {
     body.innerHTML = `<div class="list"><button type="button" class="list-row" id="dm-export"><span class="grow">Esporta diario<span class="xsmall zen-muted" style="display:block">.csv · data, titolo, testo, emozioni e durata dell’audio</span></span></button></div>
       <p class="note">${entries.length ? `${entries.length} ${entries.length === 1 ? 'voce' : 'voci'} nel diario.` : 'Il diario è ancora vuoto.'} Le registrazioni audio non sono nel file.</p>`;
     $('dm-export').addEventListener('click', async () => {

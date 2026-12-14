@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json"/>
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png"/>
   <link rel="icon" type="image/png" href="assets/icons/favicon-48.png"/>
-  <title>Il Geco Zen — Salute Mentale</title>
+  <title>Il Geco Zen — Mental Health</title>
   <script src="js/ui/theme-boot.js"></script>
   <link rel="stylesheet" href="styles/tokens.css"/>
   <link rel="stylesheet" href="styles/zen.css"/>
@@ -227,7 +227,7 @@
       .sp-danger { margin-top: var(--space-6); padding-bottom: var(--space-6); }
   </style>
 </head>
-<body class="zen zen-native" data-title="Salute Mentale" data-back="index.html" data-add="#btn-add" data-add-label="Aggiungi">
+<body class="zen zen-native" data-title="Mental Health" data-back="index.html" data-add="#btn-add" data-add-label="Aggiungi">
   <script type="module" src="js/core/auth-guard.js"></script>
   <script type="module" src="js/ui/shell.js"></script>
 
@@ -242,7 +242,7 @@
     <div class="seg-wrap">
       <div class="segmented" role="group" aria-label="Sezione">
         <button type="button" data-tab="storia" aria-pressed="false">Storia</button>
-        <button type="button" data-tab="diario" aria-pressed="true">Diario</button>
+        <button type="button" data-tab="diario" aria-pressed="true">Journal</button>
         <button type="button" data-tab="emozioni" aria-pressed="false">Emozioni</button>
         <button type="button" data-tab="recap" aria-pressed="false">Recap</button>
       </div>
@@ -254,7 +254,7 @@
   </main>
 
   <!-- Scrittura del diario, a tutto schermo -->
-  <div class="editor" id="editor" data-no-outside-close role="dialog" aria-modal="true" aria-label="Nuova voce del diario">
+  <div class="editor" id="editor" data-no-outside-close role="dialog" aria-modal="true" aria-label="Nuova voce del journal">
     <div class="ed-bar">
       <div class="l"><button type="button" class="text-btn" id="ed-cancel">Annulla</button></div>
       <label class="ed-date"><span id="ed-date-label"></span><input type="date" id="ed-date-input" aria-label="Data della voce"/></label>

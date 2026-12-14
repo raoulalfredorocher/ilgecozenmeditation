@@ -116,7 +116,7 @@ function render() {
   const host = $('view-recap');
   if (!host) return;
   const years = yearsOf();
-  if (!years.length) { host.innerHTML = '<div class="j-empty"><p class="zen-quote">Ancora niente da riassumere.</p><p>Quando avrai scritto nel Diario, qui potrai calcolare il recap di ogni anno.</p></div>'; return; }
+  if (!years.length) { host.innerHTML = '<div class="j-empty"><p class="zen-quote">Ancora niente da riassumere.</p><p>Quando avrai scritto nel Journal, qui potrai calcolare il recap di ogni anno.</p></div>'; return; }
   if (!years.includes(year)) year = years[0];
   const list = ofYear(year);
   const nWords = list.reduce((s, e) => s + words(e.testo), 0);
