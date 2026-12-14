@@ -10,34 +10,45 @@
   <link rel="manifest" href="manifest.json"/>
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png"/>
   <link rel="icon" type="image/png" href="assets/icons/favicon-48.png"/>
-  <title>Il Geco Zen — Passioni</title>
+  <title>Il Geco Zen — Soul Eater</title>
   <script src="js/ui/theme-boot.js"></script>
   <link rel="stylesheet" href="styles/tokens.css"/>
   <link rel="stylesheet" href="styles/zen.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&display=swap"/>
+  <link rel="stylesheet" href="styles/netto.css"/>
 </head>
-<body class="zen zen-native" data-title="Passioni">
+<body class="zen zen-native nt" data-title="Soul Eater">
   <script type="module" src="js/core/auth-guard.js"></script>
   <script type="module" src="js/ui/shell.js"></script>
 
   <main class="zen-main">
     <p class="zen-muted small" style="text-align:center">Quello che ti accende, tutto in un posto.</p>
-    <nav id="passions" aria-label="Passioni"></nav>
+    <nav class="se-nav" id="passions" aria-label="Soul Eater"></nav>
   </main>
 
   <script type="module">
     import { SECTION_GROUPS } from './js/ui/sections.js';
-    import { renderCards } from './js/ui/cards.js';
+    import { icon } from './js/ui/icons.js';
+    import { escapeHtml } from './js/core/dom.js';
 
     const byHref = Object.fromEntries(SECTION_GROUPS.flatMap(g => g.items).map(s => [s.href, s]));
-    renderCards(document.getElementById('passions'), [
+    const items = [
       byHref['personal-brand.html'],
       byHref['libri-manga.html'], byHref['film-anime.html'],
       byHref['musica.html'], byHref['fotografia-viaggi.html'],
       byHref['finanza.html'], byHref['giochi.html'],
       // Sezioni previste ma non ancora realizzate
-      { title: 'Tecnologia', tone: 'sky', icon: 'grid', desc: 'Presto: idee e strumenti.', soon: true },
-      { title: 'Casa', tone: 'sand', icon: 'home', desc: 'Presto: la tua casa.', soon: true },
-    ]);
+      { title: 'Tecnologia', icon: 'grid', sub: 'in arrivo', soon: true },
+      { title: 'Casa', icon: 'home', sub: 'in arrivo', soon: true },
+    ];
+    // Schede come la Home; con un numero dispari la prima va a tutta larghezza
+    document.getElementById('passions').innerHTML = items.map((e, i) => {
+      const cls = `hn${i === 0 && items.length % 2 ? ' w' : ''}${e.soon ? ' soon' : ''}`;
+      const body = `<span class="hn-ic" aria-hidden="true">${icon(e.icon)}</span><span class="hn-t">${escapeHtml(e.title)}${e.soon ? `<span class="hn-s">${escapeHtml(e.sub)}</span>` : ''}</span>`;
+      return e.soon ? `<div class="${cls}" aria-disabled="true">${body}</div>` : `<a class="${cls}" href="${escapeHtml(e.href)}">${body}</a>`;
+    }).join('');
   </script>
 </body>
 </html>

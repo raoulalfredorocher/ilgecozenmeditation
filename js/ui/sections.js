@@ -22,8 +22,8 @@ export const SECTION_GROUPS = [
     { href: 'armonia-sociale.html', desc: 'Le persone a cui tieni.', title: 'Armonia Sociale', sub: 'contatti', icon: 'users', tone: 'sky' },
     { href: 'contributo-al-mondo.html', desc: 'Il tuo impatto sul mondo.', title: 'Contributo al mondo', sub: 'impatto · significato', icon: 'globe', tone: 'leaf' },
   ]},
-  { title: 'Passioni', items: [
-    { href: 'passioni.html', desc: 'Ciò che ti accende.', title: 'Passioni', sub: 'tutte le passioni', icon: 'camera', tone: 'sand' },
+  { title: 'Soul Eater', items: [
+    { href: 'passioni.html', desc: 'Ciò che ti accende.', title: 'Soul Eater', sub: 'tutte le passioni', icon: 'camera', tone: 'sand' },
     { href: 'libri-manga.html', desc: 'Cosa leggi, cosa vorrai leggere.', title: 'Libri e manga', sub: 'da leggere · letti', icon: 'book', tone: 'sand' },
     { href: 'film-anime.html', desc: 'Da vedere, visti, dove guardarli.', title: 'Film e serie', sub: 'anime', icon: 'film', tone: 'sky' },
     { href: 'musica.html', desc: 'Accordi, video e podcast.', title: 'Musica', sub: 'accordi · podcast', icon: 'music', tone: 'sakura' },

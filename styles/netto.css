@@ -1,0 +1,155 @@
+/* ═══ Stile netto (Soul Eater: Libri e manga, Film e serie, Giochi, Musica, Fotografia e viaggi)
+   Lo stesso di Home, Direction, Connection, Workout e Diet: schede piatte, bordo sottile, carattere Geist,
+   blu e rosa del logo, niente sfumature, barre laterali, serif o corsivi.
+   Le variabili stanno su body.nt perché fogli e finestre a tutto schermo sono fuori da .zen-main. ═══ */
+body.nt {
+  --hn-card: #FFFFFF; --hn-line: #E7E5E4; --hn-text: #0A0A0A; --hn-soft: #F5F5F4; --hn-blue: var(--geco-blue); --hn-pink: #E07C93;
+  --tn1: var(--hn-blue); --tn2: var(--hn-pink); --tn3: var(--hn-blue); --tn4: var(--hn-pink);
+  --font-serif: 'Geist', var(--font);
+}
+:root[data-theme="dark"] body.nt { --hn-card: #1D2F3B; --hn-line: #3A5566; --hn-text: #F5F5F4; --hn-soft: #26394A; --hn-pink: #F0A6B5; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body.nt { --hn-card: #1D2F3B; --hn-line: #3A5566; --hn-text: #F5F5F4; --hn-soft: #26394A; --hn-pink: #F0A6B5; } }
+
+body.nt .zen-main, body.nt .zen-sheet, body.nt .zen-header { font-family: 'Geist', var(--font); }
+/* Niente corsivi (restano solo nelle citazioni) */
+body.nt :is(.zen-main, .zen-sheet) :not(q, blockquote, blockquote *, em, cite) { font-style: normal; }
+
+/* ── Componenti comuni ── */
+body.nt .segmented { background: var(--hn-soft); border: 1px solid var(--hn-line); }
+body.nt .segmented > button { font-family: 'Geist', var(--font); color: var(--muted); }
+body.nt .segmented > button[aria-pressed="true"], body.nt .segmented > button.active { background: var(--hn-card); color: var(--hn-text); box-shadow: 0 0 0 1px var(--hn-line); }
+body.nt .btn { font-family: 'Geist', var(--font); border-radius: 10px; }
+body.nt .btn:not(.primary):not(.accent):not(.ghost) { background: var(--hn-card); border: 1px solid var(--hn-line); color: var(--hn-text); }
+body.nt .btn.primary, body.nt .btn.accent, body.nt .pbtn:not(.soft) { background: var(--hn-text); border-color: transparent; color: var(--hn-card); }
+body.nt .btn.ghost { color: var(--hn-text); }
+body.nt .btn.danger, body.nt .btn.text-danger { color: var(--danger); }
+body.nt .pbtn { border-radius: 10px; font-family: 'Geist', var(--font); }
+body.nt .pbtn.soft { background: var(--hn-card); border: 1px solid var(--hn-line); color: var(--hn-text); }
+body.nt :is(.chips > button, .gchip, .pill, .mini, .vg-mile, .fa-quick button, .fa-where button) {
+  font-family: 'Geist', var(--font); background: none; border: 1px solid var(--hn-line); color: var(--hn-text); }
+body.nt :is(.chips > button, .gchip, .pill, .mini, .fa-where button)[aria-pressed="true"], body.nt .fa-where button.on {
+  background: var(--hn-text); border-color: transparent; color: var(--hn-card); }
+body.nt .input, body.nt .zen-sheet :is(input, select, textarea) { border-radius: 10px; }
+body.nt :is(.fa-search, .search, .vg-search) .input, body.nt .search input { border-radius: 10px; }
+body.nt .zen-main .list, body.nt .zen-sheet .list, body.nt .card, body.nt .hits, body.nt .fa-hits {
+  background: var(--hn-card); border: 1px solid var(--hn-line); border-radius: 12px; box-shadow: none; }
+body.nt .list-row + .list-row { border-color: var(--hn-line); }
+body.nt :is(.zen-eyebrow, .d-sec, .cap, .anno-hero .eb, .field-lbl.up) { font: 500 .6875rem/1.2 'Geist', var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+body.nt :is(.zen-h1, .zen-h2, .zen-sheet-title, .d-title) { font-family: 'Geist', var(--font); font-weight: 600; letter-spacing: -.025em; }
+body.nt .meter-track { background: var(--hn-line); }
+body.nt .meter-fill { background: var(--hn-blue); }
+body.nt .icon-btn { color: var(--hn-text); }
+body.nt .serif-i, body.nt .emptyx { font-family: 'Geist', var(--font); color: var(--muted); }
+body.nt .emptyx { font-size: var(--fs-sm); }
+
+/* ── Schede piatte: via sfumature, barre colorate laterali e ombre ── */
+body.nt :is(.gz, .bn, .gcard, .now, .rw, .tools-cta, .anno-hero, .anno-months, .firstbox,
+  .fa-head, .fa-now, .fa-stat, .fa-card, .fa-prog, .fa-app, .fa-view, .qt, .lb-news-card, .cv-banner, .fa-buy,
+  .fc-opt, .vid, .player,
+  .vg-cont, .vg-tile2, .vg-trip, .vg-form, .vg-sites, .vg-map-card, .vg-stat),
+body.nt #fa-done-list .fa-row, body.nt #fa-buy-list .fa-row {
+  background: var(--hn-card) !important; border: 1px solid var(--hn-line) !important; border-radius: 12px !important; box-shadow: none !important; color: var(--hn-text); }
+body.nt :is(.gz, .bn, .gcard .tx, .fa-head, .fa-now, .fa-stat, .fa-card, .fa-prog, .qt, .lb-news-card, .cv-banner, .fa-buy)::before, body.nt :is(#fa-done-list, #fa-buy-list) .fa-row::before { display: none !important; }
+body.nt :is(.head, .now, .rw, .tools-cta, .anno-hero, .anno-months, .gcard .tx, .fa-head, .fa-now, .fa-prog, .qt, .lb-news-card, .cv-banner), body.nt :is(#fa-done-list, #fa-buy-list) .fa-row { padding-left: var(--space-4) !important; }
+body.nt .bn { padding-left: var(--space-3) !important; }
+body.nt #fa-done-list .fa-row + .fa-row, body.nt #fa-buy-list .fa-row + .fa-row { border-top: 1px solid var(--hn-line) !important; }
+
+/* Numeri: Geist leggero, colore del testo */
+body.nt :is(.head .big, .bn b, .fa-bign, .fa-stat b, .rw .big-n, .stepper b, .fa-bigpage, .wk-val, .vg-stat b, .diag .dn) {
+  font-family: 'Geist', var(--font); font-weight: 300; color: var(--hn-text); letter-spacing: -.03em; }
+body.nt :is(.head .lbl, .bn span, .fa-stat span, .fa-head .zen-eyebrow) { font: 400 var(--fs-sm) 'Geist', var(--font); letter-spacing: 0; text-transform: none; color: var(--muted); }
+body.nt .bn:nth-child(2) b, body.nt .fa-stat:nth-child(2) b { color: var(--hn-pink); }
+
+/* Titoli e sottotitoli delle schede */
+body.nt :is(.gcard .nm, .now .nm, .rw .nm, .hit .nm, .tools-cta .nm, .anno-row .nm, .fa-card .name, .fa-now .t, .fa-row .t, .fa-hit .t,
+  .fa-hero h3, .fa-pick h3, .fc-hero h3, .fc-q, .pod .nm, .vid .nm, .ep .nm, .pl-t, .fa-fav .t) {
+  font-family: 'Geist', var(--font); font-weight: 500; letter-spacing: -.015em; }
+body.nt :is(.gcard .gmt, .now .gmt, .rw .gmt, .fa-card .meta, .fa-now .m, .fa-row .m, .tools-cta .gmt) { font-family: 'Geist', var(--font); font-size: var(--fs-xs); color: var(--muted); }
+
+/* Copertine senza immagine: tinta piatta tenue */
+body.nt :is(.gcard .cv, .now .cv, .rw .th, .rw .th.rb, .anno-row .cv, .d-photo, .fa-thumb, .fa-card .ph, .pod .art) { background: var(--hn-soft) !important; }
+body.nt :is(.gcard .cv b, .rw .th b, .anno-row .cv b, .d-photo b, .pod .art b) { font-family: 'Geist', var(--font); font-weight: 300; color: var(--hn-blue); }
+body.nt .gcard:nth-child(even) .cv b, body.nt .rw:nth-child(even) .th b { color: var(--hn-pink); }
+body.nt :is(.fa-card .ph, .fa-thumb) { color: var(--hn-blue); }
+body.nt :is(.tone-sky, .tone-sakura, .tone-leaf, .tone-sand) { background: var(--hn-soft); color: var(--hn-blue); }
+body.nt :is(.tone-sakura, .tone-sand) { color: var(--hn-pink); }
+
+/* Etichette, stelle, pulsanti tondi */
+body.nt :is(.gpill, .gpill.c2, .gpill.c3, .gpill.c4, .vg-chip2, .ex-tag, .fa-badge, .gcard .rp) { background: var(--hn-soft); border: 1px solid var(--hn-line); color: var(--hn-text); }
+body.nt .fa-badge.buy { color: var(--hn-pink); }
+body.nt .fa-star.on { fill: var(--hn-pink); stroke: var(--hn-pink); }
+body.nt .fa-star { stroke: var(--hn-line); }
+body.nt :is(.stars, .rate button, .fa-prio) { color: var(--hn-pink); }
+body.nt :is(.gflag, .gcard .gok, .fa-seen, .seenbtn) { background: var(--hn-card); border: 1px solid var(--hn-line); color: var(--hn-text); }
+body.nt :is(.gflag, .gok, .fa-seen) .icon { opacity: .7; }
+body.nt .gflag[aria-pressed="true"], body.nt .seenbtn[aria-pressed="true"] { background: var(--hn-blue); border-color: transparent; color: #fff; }
+:root[data-theme="dark"] body.nt :is(.gflag, .seenbtn)[aria-pressed="true"] { color: #0C171E; }
+body.nt :is(.stepper button, .fa-step button, .pl-row button, .pl-btns button, .wk-pm, .qt-acts button) { background: var(--hn-soft); border: 1px solid var(--hn-line); color: var(--hn-text); }
+body.nt .pl-btns .main { background: var(--hn-text); color: var(--hn-card); border-color: transparent; }
+body.nt .plat { background: color-mix(in srgb, var(--hn-card) 90%, transparent); border: 1px solid var(--hn-line); }
+
+/* Grafici a barre: blu del logo, piatti */
+body.nt :is(.mcol i, .fa-col i) { background: color-mix(in srgb, var(--hn-blue) 30%, var(--hn-card)); opacity: 1; }
+body.nt :is(.mcol.top i, .fa-col.top i) { background: var(--hn-blue); }
+body.nt .hm { background: color-mix(in srgb, var(--hn-blue) calc(var(--a) * 100%), var(--hn-soft)); }
+
+/* ── Libri e manga / Film e serie ── */
+body.nt .fa-card .info { padding-left: 14px; }
+body.nt .fa-card.rewatch { border-color: var(--hn-pink) !important; }
+body.nt .sr-vol { border-color: var(--hn-line); background: var(--hn-card); color: var(--hn-text); border-radius: 10px; }
+body.nt .sr-vol.read { background: var(--hn-blue); border-color: transparent; color: #fff; }
+:root[data-theme="dark"] body.nt .sr-vol.read { color: #0C171E; }
+body.nt .sr-vol.owned { background: var(--hn-soft); color: var(--hn-blue); }
+body.nt .sr-vol.reading { background: color-mix(in srgb, var(--hn-pink) 16%, var(--hn-card)); border-color: var(--hn-pink); }
+body.nt .sr-vol.buy { border-color: var(--hn-pink); color: var(--hn-pink); }
+body.nt .fa-view, body.nt .fa-prog { background: var(--hn-soft) !important; }
+body.nt .qt-hero { background: var(--hn-card); }
+body.nt :is(.qt blockquote, .qt-hero blockquote, .fa-view q, .fc-quote) { font-family: 'Geist', var(--font); }
+body.nt .fc-quote { border-left-color: var(--hn-pink); background: var(--hn-soft); }
+body.nt .ms-avatar { background: var(--hn-soft); color: var(--hn-pink); font-family: 'Geist', var(--font); }
+body.nt .sh-wood { border-radius: 12px; }
+
+/* ── Musica ── */
+body.nt .song .sec { font: 500 var(--fs-sm) 'Geist', var(--font); color: var(--hn-pink); letter-spacing: .02em; }
+body.nt .song .ch { color: var(--hn-blue); }
+body.nt .song .only .ch { background: var(--hn-soft); }
+body.nt :is(.notes12 button, .tile) { background: var(--hn-card); border: 1px solid var(--hn-line); color: var(--hn-text); border-radius: 10px; }
+body.nt :is(.notes12 button, .tile, .mini)[aria-pressed="true"] { background: var(--hn-text); color: var(--hn-card); border-color: transparent; }
+body.nt .strings button { background: var(--hn-card); border: 1px solid var(--hn-line); }
+body.nt .strings button.on { background: var(--hn-pink); color: #fff; border-color: transparent; }
+body.nt .ep { border-top-color: var(--hn-line); }
+body.nt .ep .go { background: var(--hn-soft); color: var(--hn-blue); }
+body.nt .beats i.on { background: var(--hn-pink); } body.nt .beats i.on.first { background: var(--hn-blue); }
+body.nt .pl-bar { background: var(--hn-line); } body.nt .pl-bar i { background: var(--hn-blue); }
+
+/* ── Fotografia e viaggi ── */
+body.nt .vg-map-card { overflow: hidden; }
+body.nt .vg-country { background: var(--hn-card); border: 1px solid var(--hn-line); border-radius: 10px; }
+body.nt .vg-country.visited { background: color-mix(in srgb, var(--hn-blue) 8%, var(--hn-card)); border-color: color-mix(in srgb, var(--hn-blue) 45%, var(--hn-line)); }
+body.nt .vg-country.wish:not(.visited) { border-color: color-mix(in srgb, var(--hn-pink) 55%, var(--hn-line)); }
+body.nt :is(.vg-visit, .vg-wish) { background: var(--hn-card); border: 1px solid var(--hn-line); color: var(--hn-text); }
+body.nt .vg-visit[aria-pressed="true"] { background: var(--hn-blue); border-color: transparent; color: #fff; }
+body.nt .vg-wish[aria-pressed="true"] { background: color-mix(in srgb, var(--hn-pink) 16%, var(--hn-card)); border-color: var(--hn-pink); color: var(--hn-text); }
+:root[data-theme="dark"] body.nt .vg-visit[aria-pressed="true"] { color: #0C171E; }
+body.nt .vg-site[aria-pressed="true"] .check { background: var(--hn-blue); border-color: var(--hn-blue); }
+body.nt .vg-badge { background: var(--hn-soft); }
+body.nt .vg-mile.on { background: color-mix(in srgb, var(--hn-pink) 16%, var(--hn-card)); color: var(--hn-text); border-color: var(--hn-pink); }
+body.nt .vg-hero .meter-fill { background: var(--hn-blue); }
+body.nt .vg-add { border: 1px dashed var(--hn-line); color: var(--hn-blue); }
+
+/* ── Pagina Soul Eater: schede come la Home ── */
+.se-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: var(--space-2); }
+.se-nav .hn { display: flex; flex-direction: column; justify-content: space-between; min-height: 104px; padding: 16px;
+  background: var(--hn-card); border: 1px solid var(--hn-line); border-radius: 12px; color: var(--hn-text); text-decoration: none; transition: transform .15s var(--ease); }
+.se-nav .hn:active { transform: scale(.98); }
+.se-nav .hn.w { grid-column: 1 / -1; min-height: 84px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; }
+.se-nav .hn.soon { border-style: dashed; color: var(--muted); pointer-events: none; }
+.se-nav .hn-ic { color: var(--hn-blue); display: inline-flex; }
+.se-nav .hn:nth-child(even) .hn-ic { color: var(--hn-pink); }
+.se-nav .hn-ic .icon { width: 22px; height: 22px; stroke-width: 1.6; }
+.se-nav .hn-t { font: 500 1rem/1.25 'Geist', var(--font); letter-spacing: -.015em; }
+.se-nav .hn-s { display: block; margin-top: 2px; font-size: var(--fs-xs); color: var(--muted); }
+
+/* Intestazioni senza numero (es. "Dove guardare", "Metronomo"): semplice etichetta di sezione, non una scheda */
+body.nt :is(.gz.head:not(:has(.big)), .fa-head:not(:has(.fa-bign))) { background: none !important; border: 0 !important; min-height: 0; padding: 0 !important; margin-top: var(--space-2); }
+body.nt :is(.gz.head:not(:has(.big)) .lbl, .fa-head:not(:has(.fa-bign)) .zen-eyebrow) { font: 500 .6875rem/1.2 'Geist', var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
