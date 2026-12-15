@@ -27,7 +27,7 @@ const tint = i => TINTS[i % 4];
 const optList = (list, sel, blank = '—') => `<option value="">${blank}</option>` + list.map(o => `<option${o === sel ? ' selected' : ''}>${esc(o)}</option>`).join('');
 const stars = n => '★'.repeat(n || 0) + '☆'.repeat(5 - (n || 0));
 
-let capi = [], insp = [], tab = 'skincare';
+let capi = [], insp = [], tab = 'guardaroba';
 
 
 /** Foto del capo, o l'iniziale del nome se manca. */
@@ -263,6 +263,7 @@ more.$('#x-insp').addEventListener('click', () => {
 // ═══ Avvio ═══════════════════════════════════════════════════════════════
 waitForUser().then(() => {
   initSkincare();
+  renderGuardaroba();
   subscribeGuardaroba(list => { capi = list; if (tab === 'guardaroba') renderGuardaroba(); });
   subscribeIspirazione(list => { insp = list; if (tab === 'ispirazione') renderIspirazione(); });
 });
