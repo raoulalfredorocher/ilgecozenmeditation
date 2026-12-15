@@ -188,6 +188,16 @@ def hm(minuti):
     return f"{m // 60} h {m % 60:02d} min"
 
 
+def hmc(minuti):
+    m = jround(minuti)
+    return f"{m // 60}:{m % 60:02d}"
+
+
+def blocco(icona, titolo, grande="", sotto="", righe=()):
+    """Un blocco della mail: icona, titolo, numero grande, riga sotto, righe (etichetta, valore[, nota])."""
+    return {"icona": icona, "titolo": titolo, "grande": str(grande), "sotto": sotto, "righe": list(righe)}
+
+
 def giorno(d):
     return f"{GIORNI[d.weekday()]} {d.day} {MESI[d.month - 1]}"
 
@@ -257,8 +267,8 @@ def resoconto(fs, oggi):
     # 1 Bucket list
     sogni = [s for _, s in fs.lista("bucket_list") if s.get("done") and (d := data_italiana(s.get("doneDate"))) and lun <= d <= oggi]
     conteggi["sogni"] = len(sogni)
-    sez.append(("Bucket list", [f"{len(sogni)} {'sogno realizzato' if len(sogni) == 1 else 'sogni realizzati'}"] +
-                [f"• {s.get('title') or 'Senza titolo'}" for s in sogni] if sogni else ["Nessun sogno realizzato questa settimana"]))
+    sez.append(blocco("🌠", "Bucket list", len(sogni), "sogno realizzato" if len(sogni) == 1 else "sogni realizzati",
+                      righe=[("✓ " + (s.get("title") or "Senza titolo"), "") for s in sogni]))
 
     # 2 Alimentazione
     mp = fs.get("macros/profiles")
@@ -282,33 +292,35 @@ def resoconto(fs, oggi):
         ingerite += kc
         tdee = None if t is None or tdee is None else tdee + t
     conteggi["giorni_diario"] = n_dia
+    giorni_dia = ("Giorni di diario", f"{n_dia} su {len(fatti)} (lun–sab)")
     if not n_dia:
-        righe = ["Nessun giorno con il diario compilato (lun–sab)"]
+        sez.append(blocco("🥗", "Alimentazione", "—", "nessun giorno di diario compilato da lunedì a sabato"))
     elif tdee is None:
-        righe = [f"{it(ingerite)} kcal ingerite in {n_dia} {'giorno' if n_dia == 1 else 'giorni'} di diario",
-                 "TDEE non calcolabile: profilo incompleto (peso, altezza o data di nascita)"]
+        sez.append(blocco("🥗", "Alimentazione", it(ingerite), "kcal ingerite",
+                          righe=[giorni_dia, ("TDEE", "non calcolabile: profilo incompleto")]))
     else:
         diff = ingerite - tdee
-        righe = [f"{it(ingerite)} kcal ingerite in {n_dia} {'giorno' if n_dia == 1 else 'giorni'} di diario (su {len(fatti)}, lun–sab)",
-                 f"TDEE degli stessi giorni: {it(tdee)} kcal",
-                 f"{'Deficit' if diff < 0 else 'Surplus'}: {it(abs(diff))} kcal · in media {it(abs(diff) / n_dia)} al giorno"]
-    sez.append(("Alimentazione", righe))
+        sez.append(blocco("🥗", "Alimentazione", ("−" if diff < 0 else "+") + it(abs(diff)), "kcal di " + ("deficit" if diff < 0 else "surplus") + " rispetto al TDEE",
+                          righe=[("Kcal ingerite", it(ingerite)), ("TDEE degli stessi giorni", it(tdee)),
+                                 ("Media al giorno", ("−" if diff < 0 else "+") + it(abs(diff) / n_dia) + " kcal"), giorni_dia]))
 
     # 3 Allenamento
     allen = [r for r in registro if k0 <= r["data"] <= keys[-1] and num(r.get("durata")) >= MIN_ALLENAMENTO]
     conteggi["allenamenti"] = len(allen)
-    sez.append(("Allenamento", [f"{len(allen)} {'allenamento' if len(allen) == 1 else 'allenamenti'} (da almeno {MIN_ALLENAMENTO} minuti)"]))
+    sez.append(blocco("🏋️", "Allenamento", len(allen), f"{'allenamento' if len(allen) == 1 else 'allenamenti'} · {it(sum(num(r.get('durata')) for r in allen))} minuti"))
 
     # 4-5 Salute
     sonno = [num(salute[k].get("sonnoMin")) for k in keys if num((salute.get(k) or {}).get("sonnoMin")) > 0]
     passi = [num(salute[k].get("passi")) for k in fatti if num((salute.get(k) or {}).get("passi")) > 0]
-    sez.append(("Salute · sonno", [f"Media {hm(sum(sonno) / len(sonno))} a notte ({len(sonno)} notti)" if sonno else "Nessun dato del sonno"]))
-    sez.append(("Salute · passi", [f"Media {it(sum(passi) / len(passi))} passi al giorno ({len(passi)} giorni, lun–sab)" if passi else "Nessun dato dei passi"]))
+    sez.append(blocco("😴", "Sonno", hmc(sum(sonno) / len(sonno)) + " h" if sonno else "—",
+                      f"media a notte · {len(sonno)} {'notte' if len(sonno) == 1 else 'notti'}" if sonno else "nessun dato del sonno"))
+    sez.append(blocco("👟", "Passi", it(sum(passi) / len(passi)) if passi else "—",
+                      f"passi al giorno in media · {len(passi)} giorni (lun–sab)" if passi else "nessun dato dei passi"))
 
     # 6 Spiritualità
     med = [r for r in medit if (d := ts_giorno(r.get("ts"))) and lun <= d <= oggi]
     conteggi["meditazioni"] = len(med)
-    sez.append(("Spiritualità", [f"{len(med)} {'meditazione registrata' if len(med) == 1 else 'meditazioni registrate'} · {it(sum(num(r.get('totalMins')) for r in med))} minuti"]))
+    sez.append(blocco("🧘", "Spiritualità", len(med), f"{'meditazione' if len(med) == 1 else 'meditazioni'} · {it(sum(num(r.get('totalMins')) for r in med))} minuti"))
 
     # 7 Armonia sociale
     fine = oggi + timedelta(days=7)
@@ -325,11 +337,11 @@ def resoconto(fs, oggi):
             if oggi <= d <= fine:
                 nome = f"{c.get('nome') or ''} {c.get('cognome') or ''}".strip() or "Senza nome"
                 nato = int(m[1]) if m[1].isdigit() else 0
-                comp.append((d, nome + (f" (compie {anno - nato} anni)" if 1900 < nato < anno else "")))
-    comp.sort()
+                comp.append((d, nome, f"{anno - nato} anni" if 1900 < nato < anno else ""))
+    comp.sort(key=lambda x: x[0])
     conteggi["compleanni"] = len(comp)
-    sez.append((f"Armonia sociale · compleanni da {giorno(oggi)} a {giorno(fine)}",
-                [f"• {giorno(d)}: {n}" for d, n in comp] or ["Nessun compleanno"]))
+    sez.append(blocco("🎂", "Armonia sociale", sotto="" if comp else "nessun compleanno nei prossimi 7 giorni",
+                      righe=[(n, giorno(d) + (f" · {a}" if a else "")) for d, n, a in comp]))
 
     # 8 Salute mentale
     dia = sum(1 for _, r in fs.lista("mental_diary") if k0 <= str(r.get("data") or "") <= keys[-1])
@@ -339,7 +351,8 @@ def resoconto(fs, oggi):
     sto = sum(1 for s in (fs.get("salute_mentale/storia").get("sections") or [])
               for e in (s.get("entries") or []) if (d := ts_giorno(e.get("ts"))) and lun <= d <= oggi)
     conteggi["mentale"] = dia + emo + sto
-    sez.append(("Salute mentale", [f"{dia + emo + sto} {'voce' if dia + emo + sto == 1 else 'voci'} · Diario {dia} · Emozioni {emo} · Storia {sto}"]))
+    sez.append(blocco("💭", "Salute mentale", dia + emo + sto, "voce" if dia + emo + sto == 1 else "voci",
+                      righe=[("Diario", str(dia)), ("Emozioni", str(emo)), ("Storia", str(sto))]))
 
     # 9 Record (solo nuovi migliori di sempre)
     storici = fs.get("direction/record_storici").get("voci") or {}
@@ -362,7 +375,7 @@ def resoconto(fs, oggi):
             return
         b, p = (min(dentro), min(prima)) if basso else (max(dentro), max(prima))
         if (b < p) if basso else (b > p and b > storico):
-            rec.append(f"• {nome}: {fmt(b)} (prima: {fmt(p if basso else max(p, storico))})")
+            rec.append((nome, fmt(b), "prima " + fmt(p if basso else max(p, storico))))
 
     record("Giorno con più passi", [(k, num(v.get("passi"))) for k, v in giorni if k < oggi.isoformat()], lambda x: f"{it(x)} passi", storico=top_storico("passi"))
     record("Notte più lunga", [(k, num(v.get("sonnoMin"))) for k, v in giorni], hm, storico=top_storico("sonno", 60))
@@ -375,33 +388,68 @@ def resoconto(fs, oggi):
     record("Meditazione più lunga", [(d.isoformat(), m) for d, m in medl if d], lambda x: f"{it(x)} min", storico=top_storico("meditazione"))
     conteggi["record"] = len(rec)
     if rec:
-        sez.append(("Record della settimana", rec))
+        sez.append(blocco("🏆", "Record della settimana", righe=rec))
 
     # 10 Stress
     st = [num(salute[k].get("stressMedio")) for k in keys if num((salute.get(k) or {}).get("stressMedio")) > 0]
-    sez.append(("Stress", [f"Media {it(sum(st) / len(st))} · {zona_stress(jround(sum(st) / len(st)))} ({len(st)} giorni)" if st else "Nessun dato dello stress"]))
+    sm = jround(sum(st) / len(st)) if st else 0
+    sez.append(blocco("🌿", "Stress", sm if st else "—", f"{zona_stress(sm)} · media della settimana" if st else "nessun dato dello stress"))
 
     return sez, conteggi, lun
 
 
 def componi(sez, lun, oggi):
-    titolo = f"Settimana dal {lun.day} {MESI[lun.month - 1]} al {oggi.day} {MESI[oggi.month - 1]} {oggi.year}"
-    testo = [titolo, ""]
-    for t, righe in sez:
-        testo += [t.upper(), *righe, ""]
-    testo += ["Com'è andata? Lascia il tuo feedback:", FEEDBACK_URL, "", f"— Il Geco Zen · {APP}"]
+    titolo = f"{lun.day} {MESI[lun.month - 1]} – {oggi.day} {MESI[oggi.month - 1]} {oggi.year}"
+    testo = ["RESOCONTO SETTIMANALE", titolo, ""]
+    for b in sez:
+        testo.append(b["titolo"].upper())
+        if b["grande"]: testo.append(f"{b['grande']} {b['sotto']}".strip())
+        elif b["sotto"]: testo.append(b["sotto"])
+        testo += [" · ".join(x for x in r if x) for r in b["righe"]] + [""]
+    testo += ["Com'è andata la settimana? Fai il check-in:", FEEDBACK_URL, "", f"Il Geco Zen · {APP}"]
+
     e = html.escape
-    blocchi = "".join(
-        f'<div style="background:linear-gradient(135deg,#f4f8f5,#eef3f8);border-radius:14px;padding:14px 16px;margin:0 0 10px">'
-        f'<div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#6b7c72;margin-bottom:6px">{e(t)}</div>'
-        + "".join(f'<div style="font-size:15px;line-height:1.5;color:#1f2a24">{e(r)}</div>' for r in righe) + "</div>"
-        for t, righe in sez)
-    corpo = (f'<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:520px;margin:0 auto;padding:16px">'
-             f'<div style="font-size:22px;font-weight:600;color:#1f2a24;margin:0 0 2px">Resoconto Settimanale</div>'
-             f'<div style="font-size:14px;color:#6b7c72;margin:0 0 16px">{e(titolo)}</div>{blocchi}'
-             f'<a href="{e(FEEDBACK_URL)}" style="display:block;text-align:center;background:#2f6f55;color:#fff;text-decoration:none;'
-             f'border-radius:12px;padding:12px;font-size:15px;margin:16px 0">Com\'è andata? Lascia il tuo feedback</a>'
-             f'<div style="font-size:12px;color:#8a978f;text-align:center"><a href="{APP}" style="color:#8a978f">Il Geco Zen</a></div></div>')
+    SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
+    SERIF = "Georgia,'Times New Roman',serif"
+    INK, MUTED, ACC, LINE = "#1c2a22", "#6e7f75", "#2f6f55", "#e7eee9"
+
+    def riga(r):
+        nota = f'<div style="font:12px/1.4 {SANS};color:{MUTED}">{e(r[2])}</div>' if len(r) > 2 and r[2] else ""
+        return (f'<tr><td style="padding:8px 0;border-top:1px solid {LINE};font:15px/1.4 {SANS};color:{INK}">{e(r[0])}{nota}</td>'
+                f'<td align="right" style="padding:8px 0;border-top:1px solid {LINE};font:600 15px/1.4 {SANS};color:{INK};white-space:nowrap">{e(r[1])}</td></tr>')
+
+    def card(b):
+        grande = (f'<div style="font:700 34px/1.1 {SANS};color:{INK};letter-spacing:-.5px;margin:10px 0 2px">{e(b["grande"])}</div>'
+                  if b["grande"] else "")
+        sotto = f'<div style="font:14px/1.4 {SANS};color:{MUTED}">{e(b["sotto"])}</div>' if b["sotto"] else ""
+        righe = (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px">{"".join(riga(r) for r in b["righe"])}</table>'
+                 if b["righe"] else "")
+        return (f'<tr><td style="padding:0 0 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+                f'style="background:#ffffff;border-radius:18px;border:1px solid {LINE}"><tr><td style="padding:18px 20px">'
+                f'<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
+                f'<td style="width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#e3f1e8,#e6eef8);text-align:center;font-size:22px;line-height:40px">{b["icona"]}</td>'
+                f'<td style="padding-left:12px;font:700 12px/1 {SANS};letter-spacing:1.4px;text-transform:uppercase;color:{ACC}">{e(b["titolo"])}</td></tr></table>'
+                f'{grande}{sotto}{righe}</td></tr></table></td></tr>')
+
+    corpo = (f'<!DOCTYPE html><html><body style="margin:0;padding:0;background:#f1f5f2">'
+             f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f2"><tr><td align="center" style="padding:24px 12px">'
+             f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">'
+             f'<tr><td style="padding:0 0 16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+             f'style="border-radius:22px;background:#2f6f55;background-image:linear-gradient(135deg,#2f6f55 0%,#3f7f8f 60%,#6a8fb8 100%)">'
+             f'<tr><td style="padding:30px 24px 28px">'
+             f'<div style="font:700 12px/1 {SANS};letter-spacing:2px;text-transform:uppercase;color:#d6ebe0">🦎 Il Geco Zen</div>'
+             f'<div style="font:700 30px/1.15 {SERIF};color:#ffffff;margin:14px 0 6px">Resoconto Settimanale</div>'
+             f'<div style="font:15px/1.4 {SANS};color:#e4f0ea">{e(titolo)}</div></td></tr></table></td></tr>'
+             f'{"".join(card(b) for b in sez)}'
+             f'<tr><td style="padding:8px 0 4px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{INK};border-radius:18px">'
+             f'<tr><td align="center" style="padding:22px 20px">'
+             f'<div style="font:700 19px/1.3 {SERIF};color:#ffffff;margin:0 0 6px">Com\'è andata la settimana?</div>'
+             f'<div style="font:14px/1.4 {SANS};color:#c9d6ce;margin:0 0 16px">Cinque minuti per fermarti e fare il punto.</div>'
+             f'<a href="{e(FEEDBACK_URL)}" style="display:inline-block;background:#ffffff;color:{INK};text-decoration:none;font:700 15px/1 {SANS};'
+             f'padding:14px 26px;border-radius:999px">Fai il check-in →</a></td></tr></table></td></tr>'
+             f'<tr><td align="center" style="padding:18px 0 0;font:12px/1.5 {SANS};color:{MUTED}">'
+             f'<a href="{APP}" style="color:{MUTED};text-decoration:underline">Apri Il Geco Zen</a></td></tr>'
+             f'</table></td></tr></table></body></html>')
     return "\n".join(testo), corpo
 
 
