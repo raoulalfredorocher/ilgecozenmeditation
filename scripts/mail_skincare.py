@@ -128,4 +128,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except RuntimeError as e:
+        # 403 = regole di Firestore non ancora pubblicate: niente run rossi (e niente mail di GitHub) finché non lo sono
+        if "HTTP 403" in str(e):
+            print("Permessi non ancora attivi (regole Firestore da pubblicare): salto", flush=True)
+        else:
+            raise
