@@ -1,5 +1,5 @@
 /**
- * main.js — Film e serie: in corso, da vedere, visti, streaming.
+ * main.js — Film e serie: Scaffale (tutti i titoli, filtro da vedere / in corso / visti), Il mio anno, Flashcard, Streaming.
  *
  * Dati (users/{uid}/film), formato retrocompatibile:
  *   { id, title, type, platform, genre, img, duration, seasons, episodes,
@@ -9,7 +9,7 @@
  *     year, plot, providers: [..], providersAt, tmdbId, tmdbKind }
  *
  * Da vedere = (!done || rewatch) e non in corso.  In corso = watching.  Visti = done && !rewatch.
- * La ricerca online (locandina, dati, dove guardarlo) è in online.js, le statistiche in stats.js.
+ * La ricerca online (locandina, dati, dove guardarlo) è in online.js, le statistiche in stats.js, le flashcard in flash.js.
  */
 import { escapeHtml as esc, safeUrl } from '../../core/dom.js';
 import { subscribeFilm, addFilmDoc, updateFilmDoc, deleteFilmDoc, db, auth } from '../../core/db.js';
@@ -20,6 +20,7 @@ import { makeConfirm, debounce } from '../comune.js';
 import { doc, getDoc, setDoc } from '../../core/firestore.js';
 import { epRuntimeFor, searchOnline, detailsOnline, posterData, providersFor, hasTmdb, getKey, setKey, testKey } from './online.js';
 import { statsHtml, statsYears, totalMins, hoursLabel } from './stats.js';
+import { initFlash } from './flash.js';
 
 const $ = id => document.getElementById(id);
 
@@ -31,17 +32,17 @@ const SUGGESTED_TAGS = ['Serata in coppia', 'Weekend', 'Con i bimbi', 'Da solo',
 
 /** App di streaming. `main`: sempre nella scheda Streaming; le altre solo se ci sono titoli. */
 const APPS = [
-  { name: 'Netflix',      logo: 'netflix',       bg: '#E50914', main: 1, ios: 'nflx://',       web: 'https://www.netflix.com' },
-  { name: 'Disney+',      mark: 'Disney+',       bg: '#113CCF', main: 1, ios: 'disneyplus://', web: 'https://www.disneyplus.com' },
-  { name: 'Amazon Prime', logo: 'primevideo',    bg: '#00A8E1', main: 1, ios: 'aiv://',        web: 'https://www.primevideo.com' },
+  { name: 'Netflix',      logo: 'netflix',       bg: '#E50914', main: 1, ios: 'nflx://',       web: 'https://www.netflix.com', find: 'https://www.netflix.com/search?q=' },
+  { name: 'Disney+',      mark: 'Disney+',       bg: '#113CCF', main: 1, ios: 'disneyplus://', web: 'https://www.disneyplus.com', find: 'https://www.disneyplus.com/search?q=' },
+  { name: 'Amazon Prime', logo: 'primevideo',    bg: '#00A8E1', main: 1, ios: 'aiv://',        web: 'https://www.primevideo.com', find: 'https://www.primevideo.com/search?phrase=' },
   { name: 'DAZN',         logo: 'dazn',          bg: '#111111', main: 1, ios: 'dazn://',       web: 'https://www.dazn.com' },
-  { name: 'YouTube',      logo: 'youtube',       bg: '#FF0000', main: 1, ios: 'youtube://',    web: 'https://www.youtube.com' },
-  { name: 'Apple TV+',    logo: 'appletv',       bg: '#111111', ios: 'videos://',             web: 'https://tv.apple.com' },
+  { name: 'YouTube',      logo: 'youtube',       bg: '#FF0000', main: 1, ios: 'youtube://',    web: 'https://www.youtube.com', find: 'https://www.youtube.com/results?search_query=' },
+  { name: 'Apple TV+',    logo: 'appletv',       bg: '#111111', ios: 'videos://',             web: 'https://tv.apple.com', find: 'https://tv.apple.com/search?term=' },
   { name: 'Paramount+',   logo: 'paramountplus', bg: '#0064FF', web: 'https://www.paramountplus.com' },
   { name: 'NOW',          mark: 'NOW',           bg: '#14B8A6', web: 'https://www.nowtv.it' },
   { name: 'RaiPlay',      mark: 'Rai',           bg: '#0A6CF0', web: 'https://www.raiplay.it' },
   { name: 'Mediaset Infinity', mark: '∞',        bg: '#1F1F1F', web: 'https://mediasetinfinity.mediaset.it' },
-  { name: 'Crunchyroll',  logo: 'crunchyroll',   bg: '#F47521', ios: 'crunchyroll://',        web: 'https://www.crunchyroll.com' },
+  { name: 'Crunchyroll',  logo: 'crunchyroll',   bg: '#F47521', ios: 'crunchyroll://',        web: 'https://www.crunchyroll.com', find: 'https://www.crunchyroll.com/search?q=' },
   { name: 'Sky Go',       logo: 'sky',           bg: '#0072C9', web: 'https://skygo.sky.it' },
 ];
 /** Icona dell'app: il suo logo bianco su fondo del colore del marchio (o la sigla se manca il logo). */
@@ -50,10 +51,9 @@ const PLATFORMS = [...APPS.map(a => a.name), 'Altro'];
 const appOf = name => APPS.find(a => a.name === name);
 
 let items = [];
-let tab = 'todo';            // todo | done | apps
-let doneView = 'list';       // list | stats
+let tab = 'lib';             // lib (Scaffale) | year | flash | apps
 let typeFilter = 'all';
-let statusFilter = 'all';    // all | new | watching (solo in Da vedere)
+let statusFilter = 'all';    // all | todo | watching | seen
 let tagFilter = 'all';
 let search = '';
 let statsYear = null;
@@ -127,15 +127,16 @@ function nextEpisode(i) {
 /** true se il titolo passa ricerca e filtri (stato, tipo, etichetta). */
 function matches(i) {
   const q = search.trim().toLowerCase();
-  return (tab !== 'todo' || statusFilter === 'all' || (statusFilter === 'watching' ? isWatching(i) : !isWatching(i))) &&
+  const okStatus = statusFilter === 'all' || (statusFilter === 'seen' ? isSeen(i) : statusFilter === 'watching' ? isWatching(i) : isQueue(i));
+  return okStatus &&
     (typeFilter === 'all' || i.type === typeFilter) &&
     (tagFilter === 'all' || (i.tags || []).includes(tagFilter)) &&
     (!q || [i.title, i.genre, i.platform].some(v => String(v || '').toLowerCase().includes(q)));
 }
-/** Titoli della scheda: visti dal più recente, oppure da vedere con la priorità in cima. */
-function baseForTab() {
-  if (tab === 'done') return items.filter(isSeen).reverse();
-  return items.filter(isPending).sort((a, b) => (b.prio ? 1 : 0) - (a.prio ? 1 : 0));
+/** Tutti i titoli dello scaffale: da vedere (priorità in cima), poi i visti dal più recente. */
+function shelfBase() {
+  const pending = items.filter(isPending).sort((a, b) => (b.prio ? 1 : 0) - (a.prio ? 1 : 0));
+  return [...pending, ...items.filter(isSeen).reverse()];
 }
 
 /** Filtri per tipo (con i conteggi) ed etichette; azzera un filtro che non ha più titoli. */
@@ -153,36 +154,28 @@ function renderChips(base) {
 }
 
 // ─── Render ──────────────────────────────────────────────────────────────
-/** Ridisegna la scheda attiva (da vedere, visti con elenco/statistiche, streaming). */
+/** Ridisegna la scheda attiva (scaffale, il mio anno, flashcard, streaming). */
 function render() {
   document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
-  $('p-todo').hidden = tab !== 'todo';
-  $('p-done').hidden = tab !== 'done';
-  $('p-apps').hidden = tab !== 'apps';
-  const listMode = tab === 'todo' || (tab === 'done' && doneView === 'list');
-  $('fa-tools').hidden = !listMode;
-  $('fa-status').hidden = tab !== 'todo';
-  $('fa-add').style.display = tab === 'apps' ? 'none' : '';
+  ['lib', 'year', 'flash', 'apps'].forEach(t => { $('p-' + t).hidden = tab !== t; });
+  $('fa-tools').hidden = tab !== 'lib';
+  $('fa-add').style.display = tab === 'lib' ? '' : 'none';
   if (tab === 'apps') return renderApps();
-
-  if (tab === 'done') {
-    document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === doneView)));
-    $('fa-listview').hidden = doneView !== 'list';
-    $('fa-statsview').hidden = doneView !== 'stats';
-    if (doneView === 'stats') return renderStatsView();
-  }
-  const base = baseForTab();
+  if (tab === 'year') return renderStatsView();
+  if (tab === 'flash') return;                      // la partita si disegna da sola (flash.js)
+  const base = shelfBase();
   renderChips(base);
-  const list = base.filter(matches);
-  tab === 'todo' ? renderTodo(base, list) : renderDone(base, list);
+  renderShelf(base, base.filter(matches));
 }
 
-/** Da vedere: striscia "Continua a guardare" e griglia delle locandine. */
-function renderTodo(base, list) {
-  $('fa-status').innerHTML = [['all', 'Tutti', base.length], ['new', 'Da iniziare', base.filter(i => !isWatching(i)).length], ['watching', 'In corso', base.filter(isWatching).length]]
+/** Scaffale: filtri di stato, "Continua a guardare" e tutte le copertine (da vedere e visti). */
+function renderShelf(base, list) {
+  const st = [['all', 'Tutti', base.length], ['todo', 'Da vedere', base.filter(isQueue).length], ['watching', 'In corso', base.filter(isWatching).length], ['seen', 'Visti', base.filter(isSeen).length]];
+  $('fa-status').innerHTML = st.filter(([v, , n]) => n || v === 'all' || v === statusFilter)
     .map(([v, l, n]) => `<button type="button" data-status="${v}" aria-pressed="${v === statusFilter}">${l} <span class="count">${n}</span></button>`).join('');
-  // In corso (sempre in cima)
-  const now = statusFilter === 'new' ? [] : list.filter(isWatching);
+
+  // In corso (sempre in cima, tranne nei filtri Da vedere e Visti)
+  const now = statusFilter === 'all' || statusFilter === 'watching' ? list.filter(isWatching) : [];
   $('fa-now').innerHTML = now.length ? `<div class="fa-now-wrap"><span class="zen-eyebrow">Continua a guardare</span>
     <div class="fa-strip">${now.map(i => {
       const ser = isSeries(i), pr = ser ? progressOf(i) : null;
@@ -197,60 +190,38 @@ function renderTodo(base, list) {
         </div></div>`;
     }).join('')}</div></div>` : '';
 
-  const queue = statusFilter === 'watching' ? [] : list.filter(i => !i.watching);
-  const all = base.filter(i => !i.watching).length, rw = base.filter(i => i.rewatch && !i.watching).length;
-  $('fa-todo-count').textContent = all ? `${all} da vedere${rw ? ` · ${rw} rewatch` : ''}` : '';
-  $('fa-tonight').hidden = !all;
-  const grid = $('fa-grid');
-  if (!base.length) {
-    grid.innerHTML = `<div class="empty" style="grid-column:1/-1">Niente in lista.<br/>Tocca + per aggiungere un film, una serie o un anime.</div>`;
-    return;
+  // Numeri dei visti (solo nel filtro Visti)
+  const seen = list.filter(isSeen);
+  $('fa-stats').hidden = statusFilter !== 'seen' || !seen.length;
+  if (statusFilter === 'seen' && seen.length) {
+    const rated = seen.flatMap(i => feedbacksOf(i).slice(-1)).filter(f => f.stars);
+    const avg = rated.length ? rated.reduce((s, f) => s + f.stars, 0) / rated.length : 0;
+    $('fa-stats').innerHTML = `
+      <div class="fa-stat"><b>${seen.length}</b><span>${seen.length === 1 ? 'visto' : 'visti'}</span></div>
+      <div class="fa-stat"><b>${avg ? avg.toLocaleString('it-IT', { maximumFractionDigits: 1 }) : '—'}</b><span>voto medio</span></div>
+      <div class="fa-stat"><b>${hoursLabel(totalMins(items))}</b><span>ore davanti alla tv</span></div>`;
   }
-  if (!queue.length) {
-    grid.innerHTML = now.length ? '' : `<div class="empty" style="grid-column:1/-1">Nessun risultato.</div>`;
-    return;
-  }
-  grid.innerHTML = queue.map(i => {
-    const fb = lastFb(i);
-    return `<article class="photo-card fa-card${i.rewatch ? ' rewatch' : ''}">
+
+  const grid = list.filter(i => !now.includes(i));
+  const queue = base.filter(isQueue).length;
+  $('fa-todo-count').textContent = base.length ? `${base.length} titoli · ${base.filter(isSeen).length} visti` : '';
+  $('fa-tonight').hidden = !queue;
+  const el = $('fa-grid');
+  if (!base.length) { el.innerHTML = `<div class="empty" style="grid-column:1/-1">Lo scaffale è vuoto.<br/>Tocca + per aggiungere un film, una serie o un anime.</div>`; return; }
+  if (!grid.length) { el.innerHTML = now.length ? '' : `<div class="empty" style="grid-column:1/-1">Nessun risultato.</div>`; return; }
+  el.innerHTML = grid.map(i => {
+    const seenIt = isSeen(i), fb = lastFb(i);
+    return `<article class="photo-card fa-card${i.rewatch ? ' rewatch' : ''}${seenIt ? ' seen' : ''}">
       <button type="button" class="ph ${toneOf(i)}" data-open="${i.id}" aria-label="Apri ${esc(i.title)}">${poster(i)}</button>
       ${i.rewatch ? `<span class="fa-badge">${icon('refresh')} Rewatch</span>` : ''}
-      <button type="button" class="check fa-seen" data-seen="${i.id}" aria-pressed="false" aria-label="Segna ${esc(i.title)} come visto">${icon('check')}</button>
+      ${seenIt ? `<button type="button" class="check fa-seen" data-open="${i.id}" aria-pressed="true" aria-label="${esc(i.title)}: visto">${icon('check')}</button>`
+               : `<button type="button" class="check fa-seen" data-seen="${i.id}" aria-pressed="false" aria-label="Segna ${esc(i.title)} come visto">${icon('check')}</button>`}
       <button type="button" class="info" data-open="${i.id}">
-        <span class="name">${i.prio ? PRIO : ''}${esc(i.title)}</span>
-        <span class="meta">${esc([i.type, i.genre].filter(Boolean).join(' · '))}</span>
-        <span class="meta">${esc([i.platform, durLabel(i)].filter(Boolean).join(' · '))}</span>
-        ${i.rewatch && fb ? stars(fb.stars) : ''}
+        <span class="name">${i.prio && !seenIt ? PRIO : ''}${esc(i.title)}</span>
+        <span class="meta">${esc([i.type, i.year].filter(Boolean).join(' · '))}</span>
+        ${fb && (seenIt || i.rewatch) ? stars(fb.stars) : ''}
       </button>
     </article>`;
-  }).join('');
-}
-
-/** Visti: numeri in alto (visti, voto medio, ore) ed elenco con l'ultima recensione. */
-function renderDone(base, list) {
-  const rated = base.flatMap(i => feedbacksOf(i).slice(-1)).filter(f => f.stars);
-  const avg = rated.length ? rated.reduce((s, f) => s + f.stars, 0) / rated.length : 0;
-  const mins = totalMins(items);
-  $('fa-stats').innerHTML = `
-    <div class="fa-stat"><b>${base.length}</b><span>${base.length === 1 ? 'visto' : 'visti'}</span></div>
-    <div class="fa-stat"><b>${avg ? avg.toLocaleString('it-IT', { maximumFractionDigits: 1 }) : '—'}</b><span>voto medio</span></div>
-    <div class="fa-stat"><b>${hoursLabel(mins)}</b><span>ore davanti alla tv</span></div>`;
-  const el = $('fa-done-list');
-  el.classList.toggle('list', list.length > 0);
-  if (!base.length) { el.innerHTML = `<div class="empty">Ancora nessun titolo visto.<br/>Spunta un titolo dalla lista “Da vedere”.</div>`; return; }
-  if (!list.length) { el.innerHTML = `<div class="empty">Nessun risultato.</div>`; return; }
-  el.innerHTML = list.map(i => {
-    const fb = lastFb(i);
-    return `<button type="button" class="list-row fa-row" data-open="${i.id}">
-      <span class="fa-thumb ${toneOf(i)}">${poster(i)}</span>
-      <span class="grow">
-        <span class="t">${esc(i.title)}</span>
-        <span class="m">${esc([i.type, i.genre].filter(Boolean).join(' · '))}</span>
-        ${fb ? stars(fb.stars) : ''}
-        ${fb?.note ? `<span class="q">${esc(fb.note)}</span>` : ''}
-      </span>
-      <span class="chev">${icon('back', 'sm')}</span>
-    </button>`;
   }).join('');
 }
 
@@ -279,15 +250,16 @@ function renderApps() {
   }).join('');
 }
 
-/** Apre l'app se installata (iPhone), altrimenti il sito. */
-function launchApp(app) {
+/** Apre l'app se installata (iPhone), altrimenti il sito; con un titolo apre la ricerca di quel titolo sulla piattaforma. */
+function launchApp(app, title = '') {
   if (!app) return;
-  if (!app.ios || !/iPhone|iPad|iPod/i.test(navigator.userAgent)) { window.open(app.web, '_blank', 'noopener'); return; }
+  const web = title && app.find ? app.find + encodeURIComponent(title) : app.web;
+  if (!app.ios || !/iPhone|iPad|iPod/i.test(navigator.userAgent)) { window.open(web, '_blank', 'noopener'); return; }
   let opened = false;
   const mark = () => { if (document.hidden) opened = true; };
   document.addEventListener('visibilitychange', mark);
   location.href = app.ios;
-  setTimeout(() => { document.removeEventListener('visibilitychange', mark); if (!opened) window.open(app.web, '_blank', 'noopener'); }, 1500);
+  setTimeout(() => { document.removeEventListener('visibilitychange', mark); if (!opened) window.open(web, '_blank', 'noopener'); }, 1500);
 }
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-app]');
@@ -299,6 +271,7 @@ document.addEventListener('click', e => {
 // ─── Conferma ────────────────────────────────────────────────────────────
 /** Conferma a foglio: si risolve con true se si tocca il pulsante, false se si chiude (comune.js). */
 const askConfirm = makeConfirm();
+const flash = initFlash({ items: () => items, askConfirm });
 
 // ─── Feedback (visto / rewatch) ──────────────────────────────────────────
 let fbItem = null, fbStars = 0;
@@ -408,7 +381,7 @@ function fillDetail(item) {
     detail.close();
     if (await askConfirm('Eliminare?', `“${item.title}” verrà tolto dall’elenco.`, 'Elimina', true)) await deleteFilmDoc(item._docId);
   });
-  detail.$$('[data-prov]').forEach(b => b.addEventListener('click', () => launchApp(appOf(b.dataset.prov))));
+  detail.$$('[data-prov]').forEach(b => b.addEventListener('click', () => launchApp(appOf(b.dataset.prov), item.title)));
   $d('#pg-s')?.addEventListener('change', e => setProgress(item, { s: Number(e.target.value), e: 0 }));
   $d('#pg-e')?.addEventListener('change', e => setProgress(item, { s: progressOf(item).s, e: Number(e.target.value) }));
 }
@@ -662,7 +635,7 @@ editor.$('#ed-form').addEventListener('submit', async e => {
     if (editing) await updateFilmDoc(editing._docId, d);
     else await addFilmDoc({ ...d, id: Date.now(), done: false, rewatch: false, feedbacks: [] });
     editor.close();
-    if (!editing) toast('Aggiunto a “Da vedere”');
+    if (!editing) toast('Aggiunto allo scaffale');
   } catch (err) {
     toast('Errore nel salvataggio: ' + (err.message || err));
   } finally { btn.disabled = false; }
@@ -723,19 +696,19 @@ settings.$('#st-del').addEventListener('click', async () => {
 
 // ─── Esporta CSV (la lista che stai guardando) ───────────────────────────
 const csvQ = s => '"' + String(s ?? '').replace(/"/g, '""') + '"';
-/** Scarica in CSV (separatore ;) la lista mostrata: visti oppure da vedere, con le prime tre visioni. */
+/** Scarica in CSV (separatore ;) i titoli dello scaffale con i filtri attivi, con stato e le prime tre visioni. */
 function exportCsv() {
-  const seen = tab === 'done';
-  const rows = items.filter(seen ? isSeen : isPending);
-  const lines = [['Titolo', 'Tipo', 'Anno', 'Genere', 'Piattaforma', 'Durata', 'Voto 1', 'Nota 1', 'Voto 2', 'Nota 2', 'Voto 3', 'Nota 3'].join(';')];
+  const rows = shelfBase().filter(matches);
+  const stateOf = i => (isSeen(i) ? 'Visto' : isWatching(i) ? 'In corso' : 'Da vedere');
+  const lines = [['Titolo', 'Stato', 'Tipo', 'Anno', 'Genere', 'Piattaforma', 'Durata', 'Voto 1', 'Nota 1', 'Voto 2', 'Nota 2', 'Voto 3', 'Nota 3'].join(';')];
   rows.forEach(it => {
     const f = feedbacksOf(it);
-    lines.push([csvQ(it.title), it.type || '', it.year || '', it.genre || '', it.platform || '', durLabel(it),
+    lines.push([csvQ(it.title), stateOf(it), it.type || '', it.year || '', it.genre || '', it.platform || '', durLabel(it),
       ...[0, 1, 2].flatMap(k => [f[k]?.stars || '', csvQ(f[k]?.note || '')])].join(';'));
   });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' }));
-  a.download = `film_${seen ? 'visti' : 'da_vedere'}.csv`;
+  a.download = `film_${statusFilter === 'all' ? 'scaffale' : statusFilter}.csv`;
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -743,11 +716,9 @@ function exportCsv() {
 // ─── Eventi ──────────────────────────────────────────────────────────────
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-tab]');
-  if (t) { tab = t.dataset.tab; typeFilter = 'all'; tagFilter = 'all'; render(); return; }
+  if (t) { tab = t.dataset.tab; render(); if (tab === 'flash') flash.render($('fm-flash')); return; }
   const stt = e.target.closest('[data-status]');
   if (stt) { statusFilter = stt.dataset.status; render(); return; }
-  const v = e.target.closest('[data-view]');
-  if (v) { doneView = v.dataset.view; render(); return; }
   const y = e.target.closest('[data-year]');
   if (y) { statsYear = Number(y.dataset.year); render(); return; }
   const c = e.target.closest('[data-type]');

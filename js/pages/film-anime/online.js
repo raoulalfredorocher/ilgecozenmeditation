@@ -71,6 +71,9 @@ async function tmdb(path, params = {}) {
   return r.json();
 }
 
+/** GET a TMDB per altri moduli (es. flashcard). */
+export const tmdbGet = (path, params = {}) => tmdb(path, params);
+
 /** Prova la chiave con una richiesta leggera: true se valida, altrimenti lancia l'errore. */
 export async function testKey() { await tmdb('/configuration', {}); return true; }
 
