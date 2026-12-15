@@ -27,6 +27,7 @@ import { openAssistant } from './assistant-sheet.js';
 import './dl-gate.js';
 import { waitForPendingWrites } from '../core/firestore.js';
 import { db } from '../core/firebase.js';
+import { loadProfilo, profiloCompleto, nomeCompleto } from '../core/profilo.js';
 // Tiene la barra in basso attaccata al fondo dello schermo (vedi footer-guard.js)
 import { report as screenReport } from './footer-guard.js';
 // Temi delle feste: palette, suono e decori all'attivazione
@@ -213,6 +214,12 @@ function buildProfileSheet() {
       <div id="zen-profile-name" class="zen-h2"></div>
       <div id="zen-profile-email" class="zen-muted" style="font-size:var(--fs-sm)"></div>
     </div>
+    <div class="zen-section" style="margin-bottom:var(--space-6)">
+      <div class="list"><button type="button" class="list-row" id="zen-dati-open">
+        <span class="dot-icon leaf">${icon('user')}</span>
+        <span class="grow">I miei dati<span class="zen-muted" id="zen-dati-sub" style="display:block;font-size:var(--fs-xs)">Nome, corpo, contatti, residenza, emergenza</span></span>
+        ${icon('back', 'sm chev')}</button></div>
+    </div>
     <div class="zen-section" id="zen-notif-sec" style="margin-bottom:var(--space-6)">
       <div class="zen-eyebrow">Notifiche</div>
       <div class="list" id="zen-notif-list"></div>
@@ -267,6 +274,10 @@ function buildProfileSheet() {
   document.querySelector('[data-open-sheet="zen-profile"]')?.addEventListener('click', async () => {
     try { const P = await import('../core/pin.js'); await P.pinIsSet(); document.getElementById('zen-pin-sub').textContent = P.pinState().set ? 'Impostato · chiesto a ogni scarico' : 'Non impostato · lo creerai al primo scarico'; } catch { /* ok */ }
   });
+  document.getElementById('zen-dati-open').addEventListener('click', async () => {
+    closeSheet('zen-profile');
+    (await import('./profilo-sheet.js')).openProfiloForm();
+  });
   document.getElementById('zen-backup-open').addEventListener('click', async () => {
     closeSheet('zen-profile');
     (await import('./backup-sheet.js')).openBackupSheet();
@@ -312,14 +323,19 @@ async function watchSyncTs(uid) {
   return watchSync.ts;
 }
 
-function fillProfile(user) {
-  const photo = safeUrl(user.photoURL);
+function fillProfile(user, profilo = null) {
+  const photo = profilo?.foto?.startsWith('data:image/') ? profilo.foto : safeUrl(user.photoURL);
   const avatar = photo
     ? `<img class="avatar" src="${escapeHtml(photo)}" alt="" width="72" height="72" referrerpolicy="no-referrer"/>`
     : `<span class="dot-icon" style="width:72px;height:72px;border-radius:50%">${icon('user', 'lg')}</span>`;
   document.getElementById('zen-profile-avatar').innerHTML = avatar;
-  document.getElementById('zen-profile-name').textContent = user.displayName || '';
-  document.getElementById('zen-profile-email').textContent = user.email || '';
+  document.getElementById('zen-profile-name').textContent = nomeCompleto(profilo, user);
+  document.getElementById('zen-profile-email').textContent = profilo?.email || user.email || '';
+  const sub = document.getElementById('zen-dati-sub');
+  if (sub) {
+    sub.textContent = profiloCompleto(profilo) ? 'Nome, corpo, contatti, residenza, emergenza' : 'Da completare';
+    sub.style.color = profiloCompleto(profilo) ? '' : 'var(--warning)';
+  }
   if (photo) {
     document.getElementById('zen-tab-profile').innerHTML =
       `<img class="avatar" src="${escapeHtml(photo)}" alt="" width="26" height="26" referrerpolicy="no-referrer"/>`;
@@ -453,7 +469,17 @@ buildTabbar();
 buildSectionsSheet();
 buildProfileSheet();
 applyTheme();
-waitForUser().then(fillProfile);
+waitForUser().then(async user => {
+  fillProfile(user);
+  const p = await loadProfilo();
+  fillProfile(user, p);
+  addEventListener('zen:profilo', e => fillProfile(user, e.detail));
+  // Prima volta (o profilo incompleto): chiede di compilarlo, al massimo una volta al giorno
+  if (profiloCompleto(p) || page === 'login.html') return;
+  const oggi = new Date().toDateString();
+  try { if (localStorage.getItem('zen_profilo_chiesto') === oggi) return; localStorage.setItem('zen_profilo_chiesto', oggi); } catch { /* ok */ }
+  setTimeout(async () => (await import('./profilo-sheet.js')).openProfiloForm({ primaVolta: true }), 1200);
+});
 waitForUser().then(() => setTimeout(refreshNotifiche, 1500));
 
 // ─── Notifiche nel profilo ───────────────────────────────────────────────

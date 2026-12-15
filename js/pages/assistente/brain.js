@@ -15,6 +15,7 @@ import {
 import { doc, getDoc, getDocs, collection, query, where } from '../../core/firestore.js';
 import { app, db, auth } from '../../core/firebase.js';
 import { getBirthdayContacts } from '../../core/db.js';
+import { loadProfilo, nomeCompleto } from '../../core/profilo.js';
 
 /**
  * Modelli provati in ordine: il primo disponibile viene ricordato.
@@ -162,7 +163,7 @@ for (const f of functionDeclarations) {
 }
 
 /** Istruzioni di sistema: tono, brevità per la voce, data e ora correnti, nome dell'utente. */
-function systemInstruction() {
+function systemInstruction(profilo = null) {
   const now = new Date();
   const fmt = o => new Intl.DateTimeFormat('it-IT', { timeZone: TZ, ...o }).format(now);
   return `Sei l'assistente personale dell'app "Il Geco Zen", un'app di benessere e crescita personale.
@@ -172,7 +173,7 @@ Per meteo, alimentazione, compleanni, obiettivi, ricette e spesa usa gli strumen
 Riporta numeri, date e giorni della settimana esattamente come li restituiscono gli strumenti, senza ricalcolarli.
 Se un dato non c'è, dillo con semplicità.
 Oggi è ${fmt({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} (${dateKey()}), ore ${fmt({ hour: '2-digit', minute: '2-digit' })}. Domani è ${dateKey(1)}.
-Nome dell'utente: ${auth.currentUser?.displayName || 'non noto'}.`;
+Nome dell'utente: ${nomeCompleto(profilo, auth.currentUser) || 'non noto'}.`;
 }
 
 let workingModel = null;
@@ -207,7 +208,7 @@ export async function askAssistant(messages) {
 async function runChat(modelName, history, question) {
   const model = getGenerativeModel(ai, {
     model: modelName,
-    systemInstruction: systemInstruction(),
+    systemInstruction: systemInstruction(await loadProfilo()),
     tools: [{ functionDeclarations }],
     generationConfig: { temperature: 0.6, maxOutputTokens: 800 },
   });
