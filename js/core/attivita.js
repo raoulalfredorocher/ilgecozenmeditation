@@ -6,6 +6,7 @@
 import { db, auth } from './db.js';
 import { mergeManual } from './salute-merge.js';
 import { contaAllenamento } from './bilancio.js';
+import { loadProfilo, conProfilo } from './profilo.js';
 import {
   collection, query, where, getDocs, getDoc, doc, documentId,
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
@@ -118,12 +119,13 @@ export function areasOf(d) {
   return [d.allenamento?.length && 'allenamento', d.cibo && 'cibo', d.meditazione && 'meditazione', d.journaling?.length && 'journaling'].filter(Boolean);
 }
 
-/** Profilo dell'utente (peso, altezza, età, grasso…) per calcolare il fabbisogno calorico; null se manca. */
+/** Profilo dell'utente per calcolare il fabbisogno: misure da macros/profiles + sesso, nascita, altezza, attività da direction/profilo; null se manca. */
 export async function loadProfile() {
   const uid = auth?.currentUser?.uid;
   if (!db || !uid) return null;
   try {
-    const snap = await getDoc(doc(db, 'users', uid, 'macros', 'profiles'));
-    return snap.exists() ? (snap.data().tdeeForm || null) : null;
+    const [snap, profilo] = await Promise.all([getDoc(doc(db, 'users', uid, 'macros', 'profiles')), loadProfilo()]);
+    const form = snap.exists() ? (snap.data().tdeeForm || null) : null;
+    return form || profilo ? conProfilo(form, profilo) : null;
   } catch (e) { console.warn('calendario: profilo', e); return null; }
 }

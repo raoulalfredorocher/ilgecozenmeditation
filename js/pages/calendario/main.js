@@ -10,6 +10,7 @@ import { icon } from '../../ui/icons.js';
 import { createSheet } from '../../ui/dialog.js';
 import { escapeHtml as esc } from '../../core/dom.js';
 import { AREAS, loadRange, loadProfile, areasOf, dateKey, parseKey, addDays, watchSyncTs, bilanciaLetta } from '../../core/attivita.js';
+import { loadProfilo, nomeCompleto } from '../../core/profilo.js';
 import { dayBalance, isForza, MIN_ALLENAMENTO } from '../../core/bilancio.js';
 import { toast } from '../../ui/dialog.js';
 import { db, auth } from '../../core/db.js';
@@ -318,7 +319,7 @@ pdfSheet.$('#pd-ok').addEventListener('click', async () => {
   if (!da || !a || da > a) return toast('Controlla le date');
   try {
     toast('Preparo il PDF…');
-    const file = await buildDiaryPDF(da, a, auth.currentUser?.displayName || '');
+    const file = await buildDiaryPDF(da, a, nomeCompleto(await loadProfilo(), auth.currentUser));
     if (!file) return toast('Nessun giorno di diario in questo periodo');
     await deliver(file); pdfSheet.close();
   } catch (e) { console.error(e); toast(e.message || 'Non sono riuscito a creare il PDF'); }

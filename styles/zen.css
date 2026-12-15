@@ -230,6 +230,13 @@ body.zen[data-subtitle] { --header-h: 64px; }
 .zen-divider { height: .5px; background: var(--border); border: 0; margin: 0; }
 .empty { text-align: center; color: var(--muted); padding: var(--space-8) var(--space-4); font-size: var(--fs-sm); }
 .avatar { border-radius: 50%; object-fit: cover; }
+/* Profilo → I miei dati (js/ui/profilo-sheet.js) */
+.mp-form .field > span.field-lbl { font-size: var(--fs-sm); color: var(--muted); }
+.mp-form .note { font-size: var(--fs-xs); color: var(--muted); line-height: 1.5; margin: 0; }
+.mp-form .zen-eyebrow { margin-top: var(--space-3); }
+.mp-form textarea.input { resize: vertical; min-height: 64px; }
+.mp-foto { display: flex; align-items: center; gap: var(--space-4); }
+.mp-foto-btns { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 @media (prefers-reduced-motion: reduce) {
   .zen *, .zen *::before, .zen *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
 }
