@@ -29,6 +29,7 @@ import json
 import os
 import re
 import smtplib
+import subprocess
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -218,6 +219,15 @@ def volume(r):
     return tot
 
 
+def chiavi_emozioni():
+    """Nomi delle raccolte emozioni_entries/{emozione}/log: le emozioni della ruota (js/pages/mentale/data.js), come emoSafe di store.js.
+    (L'elenco dei documenti "contenitore" non si può leggere con le regole, quindi si parte dalla ruota.)"""
+    radice = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+    out = subprocess.run(["node", "-e", "import('./js/pages/mentale/data.js').then(m => console.log(JSON.stringify(Object.keys(m.EMOTIONS))))"],
+                         cwd=radice, capture_output=True, text=True, timeout=30, check=True).stdout
+    return sorted({re.sub(r"[^a-zA-Z0-9_\u00C0-\u024F]", "_", k) for k in json.loads(out)})
+
+
 def ts_giorno(ts):
     return datetime.fromtimestamp(num(ts) / 1000, TZ).date() if num(ts) > 0 else None
 
@@ -324,7 +334,7 @@ def resoconto(fs, oggi):
     # 8 Salute mentale
     dia = sum(1 for _, r in fs.lista("mental_diary") if k0 <= str(r.get("data") or "") <= keys[-1])
     emo = 0
-    for eid, _ in fs.lista("emozioni_entries", missing=True):
+    for eid in chiavi_emozioni():
         emo += sum(1 for _, r in fs.lista(f"emozioni_entries/{eid}/log") if (d := ts_giorno(r.get("ts"))) and lun <= d <= oggi)
     sto = sum(1 for s in (fs.get("salute_mentale/storia").get("sections") or [])
               for e in (s.get("entries") or []) if (d := ts_giorno(e.get("ts"))) and lun <= d <= oggi)
