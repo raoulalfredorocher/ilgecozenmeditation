@@ -1134,3 +1134,36 @@ body.zen :is(.modal-overlay, .mo, .co, .vo, .po, .edit-overlay, .edit-item-overl
 :root[data-festa] #tab-schede .list-row.al-row, :root[data-festa] #tab-avvia .list-row[data-sc] { padding-right: 68px; }
 :root[data-festa] .zen-header-title img { filter: drop-shadow(0 1px 2px rgba(0,0,0,.25)); }
 /* <<< feste */
+
+/* Salute → Storico esami ed Esami da fare */
+.st-list { padding-top: var(--space-2); padding-bottom: var(--space-2); }
+.st-row, .ef-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-top: .5px solid var(--border); cursor: pointer; }
+.st-row:first-child, .ef-count + .ef-row { border-top: 0; }
+.st-row { padding-inline: 6px; border-radius: var(--radius-md); }
+.st-row.on { background: color-mix(in srgb, var(--primary) 8%, transparent); border-radius: var(--radius-md); }
+.st-ic { flex: 0 0 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--surface); color: var(--text); }
+.st-ic .icon { width: 19px; height: 19px; }
+.st-ic.t-sangue { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+.st-ic.t-cardiologo { background: color-mix(in srgb, #e0567a 16%, transparent); color: #d0466c; }
+.st-ic.t-fisioterapista { background: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success); }
+.st-ic.t-visita { background: color-mix(in srgb, var(--geco-blue) 14%, transparent); color: var(--geco-blue); }
+.st-ic.t-immagini { background: color-mix(in srgb, var(--warning) 18%, transparent); color: var(--warning); }
+.st-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.st-txt b { font-weight: 500; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.st-check, .ef-check { flex: 0 0 24px; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--muted); display: grid; place-items: center; background: none; padding: 0; color: var(--bg); cursor: pointer; }
+.st-row.on .st-check, .ef-check[aria-pressed="true"] { background: var(--success); border-color: var(--success); }
+.st-check .icon, .ef-check .icon { width: 14px; height: 14px; stroke-width: 3; }
+.st-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); font-size: var(--fs-sm); position: sticky; top: calc(var(--safe-top, 0px) + 60px); z-index: 2; }
+.st-dlbox { display: flex; flex-direction: column; gap: var(--space-3); }
+.st-dlrow { display: flex; gap: var(--space-2); align-items: center; }
+.st-dlrow select { flex: 1; min-height: 40px; }
+.gz-add button[disabled] { opacity: .4; }
+.st-viewer { max-width: 900px; height: 92dvh; max-height: 92dvh; }
+.st-pages { display: flex; flex-direction: column; gap: var(--space-3); }
+.st-pages canvas, .st-pages img { width: 100%; height: auto; border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,.12); background: #fff; }
+.gz-add button:has(.icon) { display: inline-flex; align-items: center; gap: 6px; }
+.gz-add button .icon { width: 16px; height: 16px; }
+.ef-year { display: flex; align-items: center; justify-content: center; gap: var(--space-4); }
+.ef-year b { font-size: var(--fs-lg); font-weight: 600; min-width: 4ch; text-align: center; }
+.ef-count { font-size: var(--fs-xs); color: var(--muted); letter-spacing: .08em; text-transform: uppercase; padding-bottom: var(--space-2); }
+.ef-row.done b { text-decoration: line-through; color: var(--muted); }

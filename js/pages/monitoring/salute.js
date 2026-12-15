@@ -15,7 +15,8 @@ import { escapeHtml as esc } from '../../core/dom.js';
 import { seriesChart, bindChartReadouts, dkey, it } from '../../core/salute-charts.js';
 import { csvFile, deliver } from '../../ui/files.js';
 import { INFO } from './esami-info.js';
-import { openVault, watch as watchPdf, count as pdfCount } from './esami-pdf.js';
+import { watch as watchPdf, storicoHtml, bindStorico } from './esami-pdf.js';
+import { watch as watchFare, fareHtml, bindFare } from './esami-fare.js';
 
 const root = document.getElementById('sl-root');
 let data = { pressione: {}, glicemia: {}, esami: {} };
@@ -30,15 +31,15 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 // ─── Classificazioni (indicative, adulti) ───────────────────────────────
 /** Pressione: categorie delle linee guida europee (ESC/ESH 2018). */
 function bpCategory(sys, dia) {
-  if (sys >= 140 || dia >= 90) return ['Alta (ipertensione): ripeti la misura e parlane col medico', 'out'];
+  if (sys >= 140 || dia >= 90) return ['Alta (ipertensione)', 'out'];
   if (sys >= 130 || dia >= 85) return ['Normale-alta', 'out'];
   if (sys >= 120 || dia >= 80) return ['Normale', 'in'];
   return ['Ottimale', 'in'];
 }
 /** Glicemia in mg/dL, secondo quando è stata misurata. */
 function glCategory(v, ctx) {
-  if (ctx === 'post') return v < 140 ? ['Nella norma (2 ore dopo il pasto)', 'in'] : v < 200 ? ['Sopra la norma dopo il pasto', 'out'] : ['Molto alta: parlane col medico', 'out'];
-  if (ctx === 'digiuno') return v < 70 ? ['Bassa', 'out'] : v < 100 ? ['Nella norma (a digiuno)', 'in'] : v < 126 ? ['Alterata a digiuno (100–125)', 'out'] : ['Alta a digiuno: da confermare col medico', 'out'];
+  if (ctx === 'post') return v < 140 ? ['Nella norma (2 ore dopo il pasto)', 'in'] : v < 200 ? ['Sopra la norma dopo il pasto', 'out'] : ['Molto alta', 'out'];
+  if (ctx === 'digiuno') return v < 70 ? ['Bassa', 'out'] : v < 100 ? ['Nella norma (a digiuno)', 'in'] : v < 126 ? ['Alterata a digiuno (100–125)', 'out'] : ['Alta a digiuno (da 126)', 'out'];
   return v < 70 ? ['Bassa', 'out'] : v < 140 ? ['Nella norma', 'in'] : ['Alta', 'out'];
 }
 const CTX = { digiuno: 'a digiuno', post: '2 ore dopo il pasto', altro: 'altro momento' };
@@ -58,7 +59,7 @@ function pressureCard() {
     ${last ? `<div class="gz-big">${last.sys}/${last.dia} <small>mmHg</small>${last.fc ? ` <small>· ${last.fc} bpm</small>` : ''}</div>
       <div class="s">${fdate(last.d)} · ${tag(...bpCategory(last.sys, last.dia))}</div>${chart}
       <div class="gz-legend"><span><i style="background:var(--danger)"></i>massima</span><span><i style="background:var(--primary)"></i>minima</span></div>` : '<p class="s">Nessuna misura ancora.</p>'}
-    <p class="gz-rif">Riferimento: sotto 120/80 è ottimale; 120–129 / 80–84 normale; 130–139 / 85–89 normale-alta; da 140/90 in su è ipertensione (va confermata con più misure e col medico). Misura da seduto, dopo 5 minuti di riposo, alla stessa ora.</p>
+    <p class="gz-rif">Riferimento: sotto 120/80 è ottimale; 120–129 / 80–84 normale; 130–139 / 85–89 normale-alta; da 140/90 in su è ipertensione (si conferma con più misure). Misura da seduto, dopo 5 minuti di riposo, alla stessa ora.</p>
     ${L.slice(0, 5).map(x => row('pressione', x.id, `${x.sys}/${x.dia} mmHg`, `${fdate(x.d)}${x.ora ? ' ' + esc(x.ora) : ''}${x.fc ? ` · ${x.fc} bpm` : ''}`)).join('')}
     <div class="gz-add" style="margin-top:var(--space-3)"><button type="button" class="pri" data-add="pressione">＋ Pressione</button></div></div></div>`;
 }
@@ -74,11 +75,14 @@ function glucoseCard() {
     { name: 'Esami del sangue', color: 'var(--primary)', hollow: true, points: labs.map(x => ({ d: x.d, y: x.v, t: `${fdate(x.d)} · ${it(x.v)} mg/dL · esame del sangue${x.lab ? ' · ' + x.lab : ''}${x.min != null || x.max != null ? ` · rif. ${refText(x)}` : ''}` })) },
     { name: 'Misure col dito', color: 'var(--warning)', points: fingers.map(x => ({ d: x.d, y: x.v, t: `${fdate(x.d)}${x.ora ? ' ' + x.ora : ''} · ${it(x.v)} mg/dL · col dito · ${CTX[x.ctx] || ''}` })) },
   ].filter(s => s.points.length), { band: { min: 70, max: 99 }, label: 'Glicemia nel tempo', fmt: it });
-  return `<div class="gz-sec"><div class="cap">Glicemia</div><div class="card gz-card">
+  const info = INFO['Glicemia'];
+  return `<div class="gz-sec" id="gl-card"><div class="cap">Glicemia</div><div class="card gz-card">
     ${last ? `<div class="gz-big">${it(last.v)} <small>mg/dL</small></div><div class="s">${fdate(last.d)} · ${last.src === 'esame' ? 'esame del sangue' : 'misura col dito'} · ${CTX[last.ctx] || ''} · ${tag(...glCategory(last.v, last.ctx))}</div>${chart}
       <div class="gz-legend"><span><i style="background:var(--card);border:2px solid var(--primary)"></i>esami del sangue</span><span><i style="background:var(--warning)"></i>misure col dito</span></div>
       <p class="gz-rif">La fascia verde è 70–99 mg/dL, valida per la misura a digiuno.</p>` : '<p class="s">Nessuna misura ancora.</p>'}
-    <p class="gz-rif">Riferimento: a digiuno 70–99 mg/dL è normale, 100–125 è alterata, da 126 in su va confermata col medico. Due ore dopo il pasto è normale sotto 140. Il glucometro dal dito può differire di circa il 10–15% dall'esame in laboratorio: confronta tra loro misure fatte nelle stesse condizioni (meglio sempre a digiuno).</p>
+    <p class="gz-rif">Riferimento: a digiuno 70–99 mg/dL è normale, 100–125 è alterata, da 126 in su è alta. Due ore dopo il pasto è normale sotto 140. Il glucometro dal dito può differire di circa il 10–15% dall'esame in laboratorio: confronta tra loro misure fatte nelle stesse condizioni (meglio sempre a digiuno).</p>
+    ${info ? `<details class="gz-info"><summary>Cos'è, valori e cosa comporta</summary><dl class="gz-dl"><dt>Cos'è</dt><dd>${esc(info.cos)}</dd><dt>Valori di riferimento</dt><dd>${esc(info.rif)}</dd><dt>Se è alta</dt><dd>${esc(info.alto)}</dd><dt>Se è bassa</dt><dd>${esc(info.basso)}</dd></dl></details>` : ''}
+    ${labs.slice(0, 3).map(x => row('esami', x.id, `${val(x)} ${esc(x.u || 'mg/dL')}`, `${fdate(x.d)} · esame del sangue${x.lab ? ' · ' + esc(x.lab) : ''}`)).join('')}
     ${fingers.slice(0, 5).map(x => row('glicemia', x.id, `${it(x.v)} mg/dL`, `${fdate(x.d)}${x.ora ? ' ' + esc(x.ora) : ''} · ${CTX[x.ctx] || ''}`)).join('')}
     <div class="gz-add" style="margin-top:var(--space-3)"><button type="button" class="pri" data-add="glicemia">＋ Glicemia</button></div></div></div>`;
 }
@@ -90,22 +94,22 @@ function heartCard() {
   const hdl = lastOf(['Colesterolo HDL']), glu = lastOf(['Glicemia']);
   const crpHs = lastOf(['Proteina C reattiva ad alta sensibilità', 'PCR ad alta sensibilità']), crp = crpHs || lastOf(['Proteina C reattiva']);
   const lpa = lastOf(['Lipoproteina (a)']);
-  const tile = (title, x, status, why, go, goTab = 'esami') => `<div class="card gz-card gz-heart gz-link" data-go="${esc(go)}" data-gotab="${x ? goTab : 'fare'}" role="button" tabindex="0"><div class="section-title" style="margin:0">${title}</div>
+  const tile = (title, x, status, why, go) => `<div class="card gz-card gz-heart${x ? ' gz-link" data-goex="' + esc(go) + '" role="button" tabindex="0"' : '"'}><div class="section-title" style="margin:0">${title}</div>
     <div class="gz-big ${status && status[1] === 'out' ? 'gz-out' : ''}">${x ? `${val(x)} <small>${esc(x.u || '')}</small>` : '—'}</div>
-    <div class="s">${x ? fdate(x.d) : 'mai misurata'}${status ? ` · ${tag(...status)}` : ''}</div><p class="gz-rif">${why}</p><div class="s gz-go">${x ? 'Vedi tutti i valori' : 'Quando farla'} ›</div></div>`;
+    <div class="s">${x ? fdate(x.d) : 'mai misurata'}${status ? ` · ${tag(...status)}` : ''}</div><p class="gz-rif">${why}</p>${x ? '<div class="s gz-go">Vedi tutti i valori ›</div>' : ''}</div>`;
   const hdlSt = hdl && (hdl.v < 40 ? ['Basso', 'out'] : hdl.v < 60 ? ['Accettabile', 'in'] : ['Ottimo', 'in']);
   const gluSt = glu && (glu.v < 70 ? ['Bassa', 'out'] : glu.v < 100 ? ['Nella norma', 'in'] : ['Alterata', 'out']);
   let crpSt = null;
   if (crp) crpSt = crpHs ? (crp.v < 1 ? ['Rischio basso', 'in'] : crp.v <= 3 ? ['Rischio medio', 'out'] : ['Rischio alto', 'out']) : ['Non valutabile: non è ad alta sensibilità', 'out'];
   let lpaSt = null;
   if (lpa) { const hi = /nmol/i.test(lpa.u || '') ? 125 : 50; lpaSt = lpa.v > hi ? ['Alta', 'out'] : ['Nella norma', 'in']; }
-  return `<div class="gz-sec"><div class="cap">Cuore e metabolismo: i 4 valori chiave</div>
+  return `<div class="gz-sec"><div class="cap">In evidenza: cuore e metabolismo</div>
     <div class="gz-heart-grid">
     ${tile('Colesterolo HDL', hdl, hdlSt, 'È il colesterolo "buono". Per un uomo conta stare sopra 40 mg/dL; più alto è meglio e oltre 60 è protettivo. Si alza con attività aerobica, calo del grasso addominale e meno zuccheri raffinati.', 'Colesterolo HDL')}
     ${tile('Glicemia a digiuno', glu, gluSt, 'Normale tra 70 e 99 mg/dL; da 100 a 125 è alterata. Per il quadro metabolico completo servono anche emoglobina glicata (HbA1c) e insulina.', 'Glicemia')}
     ${tile('Proteina C reattiva', crp, crpSt, 'Per il cuore serve quella ad alta sensibilità (hs-CRP): sotto 1 mg/L rischio basso, 1–3 medio, sopra 3 alto. Se il referto dice solo "&lt;4" non permette di distinguere. Va misurata a distanza da infezioni o infiammazioni.', 'Proteina C reattiva')}
     ${tile('Lipoproteina(a)', lpa, lpaSt, 'Dipende dai geni e non cambia con dieta e sport. Basta misurarla una volta nella vita (lo raccomandano le linee guida europee). Sopra 50 mg/dL (circa 125 nmol/L) il rischio cardiovascolare è più alto.', 'Lipoproteina (a)')}
-    </div><button type="button" class="text-btn" data-gotab="esami" data-go="" style="align-self:center">Vedi tutti gli esami ›</button></div>`;
+    </div></div>`;
 }
 
 // Altri nomi con cui si cerca un esame (es. "glucosio" trova Glicemia)
@@ -156,7 +160,7 @@ function labStatus(x) {
 /** Gli esami con le loro misure (dalla più recente) e il semaforo, tenendo conto del filtro per anno. */
 function labsData() {
   const by = {};
-  list('esami').forEach(x => { (by[x.nome] ||= []).push(x); });
+  list('esami').forEach(x => { if (x.nome !== 'Glicemia') (by[x.nome] ||= []).push(x); });   // la glicemia sta nella sua scheda, con le misure col dito
   return Object.entries(by).map(([n, desc]) => {
     const asc = [...desc].reverse();
     const L = annoF ? desc.filter(x => x.d.startsWith(annoF)) : desc;
@@ -169,7 +173,7 @@ function labsList() {
   const all = labsData();
   const f = norm(q).trim();
   const items = all.filter(e => (!f || norm(e.n + ' ' + (ALIAS[e.n] || '')).includes(f)) && (luceF === 'tutti' || e.sem?.luce === luceF)).sort((a, b) => a.n.localeCompare(b.n, 'it'));
-  if (!items.length) return `<div class="card flat gz-empty">${f ? `Nessun esame trovato per "${esc(q)}".` : (luceF !== 'tutti' || annoF) ? 'Nessun esame con questi filtri.' : 'Nessun esame ancora. Mandami il PDF del referto in chat e inserisco io i valori, oppure aggiungili a mano.'}</div>`;
+  if (!items.length) return `<div class="card flat gz-empty">${f && norm('Glicemia ' + ALIAS.Glicemia).includes(f) ? 'La glicemia è nella sua scheda, più in basso, con le misure col dito.' : f ? `Nessun esame trovato per "${esc(q)}".` : (luceF !== 'tutti' || annoF) ? 'Nessun esame con questi filtri.' : 'Nessun esame ancora. Mandami il PDF del referto in chat e inserisco io i valori, oppure aggiungili a mano.'}</div>`;
   return items.map(({ n, L, sem }) => {
     const last = L[0], prev = L[1];
     const out = (last.min != null && last.v < last.min) || (last.max != null && last.v > last.max);
@@ -187,41 +191,10 @@ function labsList() {
   }).join('');
 }
 
-/** Esami consigliati per un quadro completo, con quando li hai fatti l'ultima volta. Indicativo: da decidere col medico. */
-const CHECKS = [
-  { t: 'Profilo lipidico con LDL', names: ['Colesterolo LDL'], m: 12, why: 'Colesterolo totale, HDL, LDL e trigliceridi sono la base per il rischio cardiovascolare. L’LDL manca nell’ultimo prelievo.' },
-  { t: 'Apolipoproteina B (ApoB)', names: ['Apolipoproteina B'], m: 24, why: 'Conta le particelle che danneggiano le arterie ed è spesso più precisa dell’LDL, soprattutto se i trigliceridi sono alti.' },
-  { t: 'Lipoproteina(a)', names: ['Lipoproteina (a)'], once: true, why: 'Dipende dai geni: basta misurarla una volta nella vita. Se è alta cambia quanto devi essere rigoroso su LDL e pressione.' },
-  { t: 'Proteina C reattiva ad alta sensibilità (hs-CRP)', names: ['Proteina C reattiva ad alta sensibilità'], m: 12, why: 'Misura l’infiammazione di fondo legata al cuore. La PCR dei tuoi referti ("<4") non è abbastanza sensibile.' },
-  { t: 'Emoglobina glicata (HbA1c) e insulina a digiuno', names: ['HbA1c'], m: 12, why: 'Dice come va la glicemia nei 3 mesi precedenti; con l’insulina permette di calcolare l’indice HOMA. L’ultima HbA1c è del 2018.' },
-  { t: 'Fegato (AST, ALT, GGT)', names: ['ALT (GPT)', 'GGT'], m: 12, why: 'Utile con trigliceridi alti: il fegato grasso è comune e silenzioso.' },
-  { t: 'Reni (creatinina, eGFR) e albuminuria', names: ['eGFR', 'Creatinina'], m: 12, why: 'Reni e vasi si danneggiano insieme: l’albuminuria è un segnale precoce.' },
-  { t: 'Emocromo completo', names: ['Emoglobina'], m: 12, why: 'Visione generale su globuli rossi, bianchi e piastrine.' },
-  { t: 'Ferro e ferritina', names: ['Ferritina'], m: 24, why: 'Riserve di ferro: utile se ti alleni molto o hai stanchezza.' },
-  { t: 'Vitamina D', names: ['Vitamina D'], m: 12, why: 'Nel 2022 era 22,1 ng/mL, sotto il livello sufficiente (30). Non è stata ripetuta.' },
-  { t: 'Vitamina B12', names: ['Vitamina B12'], m: 24, why: 'Importante soprattutto se mangi poca carne o pesce.' },
-  { t: 'Tiroide (TSH)', names: ['TSH'], m: 24, why: 'La tiroide regola metabolismo, colesterolo e frequenza cardiaca.' },
-  { t: 'Acido urico', names: ['Acido urico'], m: 24, why: 'Legato a metabolismo, pressione e gotta.' },
-  { t: 'Omocisteina', names: ['Omocisteina'], m: 36, why: 'Marcatore cardiovascolare e vitaminico: fatta nel 2016 (13,2 µmol/L, ai limiti alti della norma).' },
-];
-const monthsAgo = d => { const [y, m, dd] = d.split('-').map(Number); const n = new Date(); return (n.getFullYear() - y) * 12 + (n.getMonth() + 1 - m) - (n.getDate() < dd ? 1 : 0); };
-function checksCard() {
-  const E = list('esami');
-  const items = CHECKS.map(c => {
-    const last = E.filter(x => c.names.includes(x.nome)).sort((a, b) => b.d.localeCompare(a.d))[0];
-    const mo = last ? monthsAgo(last.d) : null;
-    const st = !last ? ['Mai fatto', 'out'] : (c.once ? ['Fatto', 'in'] : mo > c.m ? [`Da ripetere (ultimo ${fdate(last.d)})`, 'out'] : [`Aggiornato (${fdate(last.d)})`, 'in']);
-    return { ...c, st, rank: st[1] === 'out' ? 0 : 1 };
-  }).sort((a, b) => a.rank - b.rank);
-  return `<div class="gz-sec"><div class="cap">Quali esami fare</div><div class="card gz-card">
-    <p class="gz-rif" style="margin:0 0 var(--space-3)">Per un quadro completo del cuore e del metabolismo, confrontato con ciò che hai già fatto.</p>
-    ${items.map(c => `<div class="gz-row" style="align-items:flex-start"><span><b>${esc(c.t)}</b><br><span class="s">${esc(c.why)}</span></span><span class="s" style="text-align:right;flex-shrink:0;max-width:42%">${tag(...c.st)}</span></div>`).join('')}</div></div>`;
-}
-
 function labsCard() {
   const all = labsData(), cnt = l => all.filter(e => e.sem?.luce === l).length;
   const anni = [...new Set(list('esami').map(x => x.d.slice(0, 4)))].sort().reverse();
-  return `<div class="gz-sec"><div class="cap">Esami del sangue</div>
+  return `<div class="gz-sec" id="labs-sec"><div class="cap">Esami del sangue</div>
     <input class="input" id="sl-q" type="search" placeholder="Cerca un esame (es. glicemia, colesterolo, tiroide)" value="${esc(q)}" autocomplete="off" aria-label="Cerca un esame"/>
     <div class="gz-filters"><div class="segmented gz-luci" role="group" aria-label="Semaforo">${Object.entries(LUCI).map(([k, l]) => `<button type="button" data-luce="${k}" aria-pressed="${luceF === k}">${k === 'tutti' ? l : `${dot(k)}${l} <small>${cnt(k)}</small>`}</button>`).join('')}</div>
       <select class="input" id="sl-anno" aria-label="Anno"><option value="">Tutti gli anni</option>${anni.map(y => `<option value="${y}"${annoF === y ? ' selected' : ''}>${y}</option>`).join('')}</select></div>
@@ -231,12 +204,12 @@ function labsCard() {
       <p><span class="gz-luce l-rosso"></span>Rosso: fuori dal riferimento di oltre il 10%.</p>
       <p><span class="gz-luce l-grigio"></span>Grigio: un solo esame nel riferimento: serve il secondo.</p></details>
     <div class="gz-sec" id="sl-labs">${labsList()}</div>
-    <div class="gz-add"><button type="button" class="pri" data-add="esami">＋ Valore a mano</button><button type="button" data-vault>Referti PDF${pdfCount() ? ` (${pdfCount()})` : ''}</button></div></div>`;
+    <div class="gz-add"><button type="button" class="pri" data-add="esami">＋ Valore a mano</button></div></div>`;
 }
 
-const TABS = [['chiave', 'Valori chiave'], ['esami', 'Esami'], ['misure', 'Pressione e glicemia'], ['fare', 'Da fare']];
-let tab = TABS.some(t => t[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'chiave';
-const PANELS = { chiave: () => heartCard(), esami: () => labsCard(), misure: () => pressureCard() + glucoseCard(), fare: () => checksCard() };
+const TABS = [['valori', 'Valori ematici'], ['storico', 'Storico esami'], ['fare', 'Esami da fare']];
+let tab = TABS.some(t => t[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'valori';
+const PANELS = { valori: () => heartCard() + pressureCard() + glucoseCard() + labsCard(), storico: () => storicoHtml(), fare: () => fareHtml() };
 function render() {
   const bar = `<div class="segmented gz-tabs" role="group" aria-label="Sezioni di Salute">${TABS.map(([k, l]) => `<button type="button" data-tab="${k}" aria-pressed="${k === tab}">${l}</button>`).join('')}</div>`;
   root.innerHTML = bar + PANELS[tab]();
@@ -283,7 +256,7 @@ sheet.$('#sl-form').addEventListener('click', async e => {
   try { await setDoc(ref, { [formKind]: { [newId()]: entry } }, { merge: true }); toast('Salvato'); } catch (err) { console.error(err); toast('Non sono riuscito a salvare'); }
 });
 
-root.addEventListener('keydown', e => { const gt = e.target.closest?.('[data-gotab]'); if (gt && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); gt.click(); } });
+root.addEventListener('keydown', e => { const gt = e.target.closest?.('[data-goex]'); if (gt && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); gt.click(); } });
 root.addEventListener('change', e => { if (e.target.id === 'sl-anno') { annoF = e.target.value; render(); } });
 root.addEventListener('input', e => {
   if (e.target.id !== 'sl-q') return;
@@ -303,22 +276,26 @@ const exporters = {
     return csvOf([['Data', 'Ora', 'mg/dL', 'Quando'], ...L.map(x => [x.d, x.ora || '', x.v, CTX[x.ctx] || ''])], `glicemia-${stamp()}.csv`); },
 };
 const moreSheet = createSheet({ title: 'Salute', body: `<div class="list">
-  <button type="button" class="list-row" data-vault2><span class="grow">Referti PDF degli esami</span></button>
+  <button type="button" class="list-row" data-vault2><span class="grow">Storico esami (referti PDF)</span></button>
   <button type="button" class="list-row" data-exp="esami"><span class="grow">Esporta gli esami del sangue (CSV)</span></button>
   <button type="button" class="list-row" data-exp="pressione"><span class="grow">Esporta la pressione (CSV)</span></button>
   <button type="button" class="list-row" data-exp="glicemia"><span class="grow">Esporta la glicemia (CSV)</span></button></div>` });
 document.getElementById('sl-more')?.addEventListener('click', () => moreSheet.open());
-moreSheet.el.addEventListener('click', e => { if (e.target.closest('[data-vault2]')) { moreSheet.close(); return setTimeout(openVault, 220); } const b = e.target.closest('[data-exp]'); if (b) { moreSheet.close(); setTimeout(exporters[b.dataset.exp], 220); } });
+moreSheet.el.addEventListener('click', e => { if (e.target.closest('[data-vault2]')) { moreSheet.close(); return goTab('storico'); } const b = e.target.closest('[data-exp]'); if (b) { moreSheet.close(); setTimeout(exporters[b.dataset.exp], 220); } });
 
+function goTab(t) { tab = t; history.replaceState(null, '', '#' + tab); render(); scrollTo({ top: 0 }); }
 let armed = null;
 root.addEventListener('click', async e => {
   const lc = e.target.closest('[data-luce]');
   if (lc) { luceF = lc.dataset.luce; return render(); }
-  const gt = e.target.closest('[data-gotab]');
-  if (gt) { tab = gt.dataset.gotab; q = gt.dataset.go || ''; history.replaceState(null, '', '#' + tab); render(); return scrollTo({ top: 0 }); }
+  const gx = e.target.closest('[data-goex]');
+  if (gx) {
+    const n = gx.dataset.goex;
+    if (q) { q = ''; luceF = 'tutti'; annoF = ''; render(); }
+    return (n === 'Glicemia' ? root.querySelector('#gl-card') : document.getElementById('ex-' + n))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
   const tb = e.target.closest('[data-tab]');
-  if (tb) { tab = tb.dataset.tab; history.replaceState(null, '', '#' + tab); render(); return scrollTo({ top: 0 }); }
-  if (e.target.closest('[data-vault]')) return openVault();
+  if (tb) return goTab(tb.dataset.tab);
   const add = e.target.closest('[data-add]');
   if (add) return openForm(add.dataset.add);
   const del = e.target.closest('[data-del]');
@@ -331,9 +308,12 @@ root.addEventListener('click', async e => {
 });
 
 bindChartReadouts(root);
+bindStorico(root, render);
+bindFare(root, render);
 render();
 waitForUser().then(() => {
   ref = doc(db, 'users', auth.currentUser.uid, 'direction', 'misure_salute');
-  watchPdf(() => { if (tab === 'esami') render(); });
+  watchPdf(() => { if (tab === 'storico') render(); });
+  watchFare(() => { if (tab === 'fare') render(); });
   onSnapshot(ref, snap => { const d = snap.exists() ? snap.data() : {}; data = { pressione: d.pressione || {}, glicemia: d.glicemia || {}, esami: d.esami || {} }; render(); }, err => console.warn('misure salute', err));
 });
