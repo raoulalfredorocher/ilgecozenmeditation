@@ -42,7 +42,6 @@ PROJECT = os.environ.get("FIREBASE_PROJECT", "ilgecozen-b2df7")
 SYNC_EMAIL = os.environ.get("ZEPP_SYNC_EMAIL", "zepp-sync@ilgecozen-b2df7.firebaseapp.com")
 DOCS = f"https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/documents"
 APP = f"https://{PROJECT}.firebaseapp.com"
-FEEDBACK_URL = f"{APP}/?feedback=settimana"   # segnaposto: il wizard di feedback arriverà dopo
 ORA_INVIO = 18
 MIN_ALLENAMENTO = 40
 MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"]
@@ -399,6 +398,7 @@ def resoconto(fs, oggi):
 
 
 def componi(sez, lun, oggi):
+    FEEDBACK_URL = f"{APP}/weekly.html?w={(lun + timedelta(days=6)).isoformat()}"   # Weekly Check-in della stessa settimana
     titolo = f"{lun.day} {MESI[lun.month - 1]} – {oggi.day} {MESI[oggi.month - 1]} {oggi.year}"
     testo = ["RESOCONTO SETTIMANALE", titolo, ""]
     for b in sez:
