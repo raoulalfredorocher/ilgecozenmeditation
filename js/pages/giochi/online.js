@@ -84,7 +84,7 @@ async function viaWikidata(q) {
     const todo = hits.filter(h => !h.img && h._wiki[lang]);
     if (!todo.length) continue;
     try {
-      const r = await (await fetch(`https://${lang}.wikipedia.org/w/api.php?${new URLSearchParams({ action: 'query', prop: 'pageimages', piprop: 'thumbnail', pithumbsize: 500, titles: todo.map(h => h._wiki[lang]).join('|'), redirects: 1, format: 'json', origin: '*' })}`)).json();
+      const r = await (await fetch(`https://${lang}.wikipedia.org/w/api.php?${new URLSearchParams({ action: 'query', prop: 'pageimages', piprop: 'thumbnail', pithumbsize: 500, pilicense: 'any', titles: todo.map(h => h._wiki[lang]).join('|'), redirects: 1, format: 'json', origin: '*' })}`)).json();
       const pages = Object.values(r.query?.pages || {});
       const back = {}; (r.query?.redirects || []).forEach(x => { back[x.to] = x.from; });
       todo.forEach(h => { const t = h._wiki[lang]; const pg = pages.find(p => p.title === t || back[p.title] === t); if (pg?.thumbnail?.source) h.img = pg.thumbnail.source; });
@@ -93,11 +93,33 @@ async function viaWikidata(q) {
   return hits.map(({ _wiki, ...h }) => h);
 }
 
-/** Cerca un gioco: RAWG se c'è la chiave, altrimenti Wikidata e, se vuoto, Wikipedia. Risultati: { src, id, title, img, year, genre, platforms, desc }. */
+/**
+ * Copertina vera (la scatola) dalla pagina di Wikipedia inglese del gioco.
+ * pilicense=any serve: le copertine sono immagini "non libere" e senza questa opzione Wikipedia non le restituisce.
+ */
+export async function wikiCover(title) {
+  try {
+    const r = await (await fetch(`https://en.wikipedia.org/w/api.php?${new URLSearchParams({ action: 'query', generator: 'search', gsrsearch: `${title} video game`, gsrlimit: 1,
+      prop: 'pageimages', piprop: 'thumbnail', pithumbsize: 500, pilicense: 'any', format: 'json', origin: '*' })}`)).json();
+    return Object.values(r.query?.pages || {})[0]?.thumbnail?.source || '';
+  } catch { return ''; }
+}
+/** Copertine possibili per un titolo (per cambiare quella di un gioco): Wikipedia per prima, poi i risultati della ricerca. */
+export async function findCovers(title) {
+  const [w, hits] = await Promise.all([wikiCover(title), searchGames(title).catch(() => [])]);
+  return [...new Set([w, ...hits.map(h => h.img)].filter(Boolean))].slice(0, 9);
+}
+
+/** Cerca un gioco: RAWG se c'è la chiave (con la copertina presa da Wikipedia), altrimenti Wikidata e, se vuoto, Wikipedia. Risultati: { src, id, title, img, year, genre, platforms, desc }. */
 export async function searchGames(q) {
   q = String(q || '').trim();
   if (q.length < 2) return [];
-  if (getKey()) return viaRawg(q);
+  if (getKey()) {
+    const hits = await viaRawg(q);
+    const covers = await Promise.all(hits.slice(0, 5).map(h => wikiCover(h.title)));
+    covers.forEach((c, i) => { if (c) hits[i].img = c; });
+    return hits;
+  }
   try { const r = await viaWikidata(q); if (r.length) return r; } catch (e) { console.warn('wikidata giochi', e); }
   return viaWiki(q);
 }

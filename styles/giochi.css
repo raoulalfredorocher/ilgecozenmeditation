@@ -163,3 +163,77 @@ html[data-theme="dark"] .plat.sw { color: #FF6C7B; } html[data-theme="dark"] .pl
 .pl-row .five { font-size: .8rem; background: color-mix(in srgb, var(--tn1) 14%, var(--card)); }
 .pl-row .rm { font-size: .8rem; background: none; color: var(--muted); width: 28px; }
 .anno-row .cv b { font: 200 3rem var(--font-serif); color: color-mix(in srgb, var(--t) 70%, var(--text)); }
+
+/* ═══ Schede in alto centrate e larghe uguali (come Musica e Libri) ═══ */
+.page-tabs .segmented.gx-tabs { overflow: visible; }
+.page-tabs .segmented.gx-tabs > button { flex: 1 1 0; min-width: 0; padding: 0 4px; text-align: center; justify-content: center; white-space: nowrap; }
+@media (max-width: 359px) { .page-tabs .segmented.gx-tabs > button { font-size: .75rem; padding: 0 2px; } }
+
+/* ═══ Collezione e Wishlist: copertine 3 per fila, come lo scaffale dei film ═══ */
+.gx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: var(--space-4) 10px; }
+.gx-grid .gx-c { border-radius: 10px; }
+.gx-grid .gx-c .cv { aspect-ratio: 2 / 3; }
+.gx-grid .gx-c .cv b { font-size: 2.6rem; }
+.gx-grid .gx-c .tx { padding: 7px 8px 9px !important; }
+.gx-grid .gx-c .tx::before { display: none; }
+.gx-grid .gx-c .nm { font-size: var(--fs-sm); line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.gx-grid .gx-c .gmt { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gx-grid .gx-c .stars { font-size: 11px; letter-spacing: 1px; color: var(--hn-pink, var(--sakura)); }
+.gx-grid .gx-c .gok { top: 6px; right: 6px; width: 28px; height: 28px; }
+.gx-grid .gx-c .gok .icon { width: 15px; height: 15px; }
+.gx-grid .gx-c .gok[aria-pressed="true"] { background: var(--hn-blue, var(--tn3)) !important; border-color: transparent !important; color: #fff !important; }
+.gx-grid .gx-c .gok[aria-pressed="true"] .icon { opacity: 1; }
+.gx-got { margin: 0 8px 9px; height: 30px; border-radius: 8px; border: 1px solid var(--hn-line, var(--border)); background: none; color: var(--hn-text, var(--text)); font: inherit; font-size: var(--fs-xs); display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
+.gx-covs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: var(--space-2); }
+.gx-covs button { padding: 0; border: 1px solid var(--hn-line, var(--border)); border-radius: 8px; overflow: hidden; aspect-ratio: 2 / 3; background: var(--hn-soft, var(--surface)); cursor: pointer; }
+.gx-covs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* ═══ Giochi da compagnia ═══ */
+.cp-intro { margin: 0; line-height: 1.5; }
+.cp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cp-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: var(--space-4); border-radius: var(--radius-lg); border: 1px solid var(--hn-line, var(--border)); background: var(--hn-card, var(--card)); color: var(--hn-text, var(--text)); font: inherit; text-align: left; cursor: pointer; }
+.cp-card:active { transform: scale(.98); }
+.cp-art { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 12px; background: var(--hn-soft, var(--surface)); color: var(--muted); margin-bottom: 6px; }
+.cp-art svg { width: 40px; height: 40px; }
+.cp-card .nm { font-weight: 600; font-size: var(--fs-md); letter-spacing: -.01em; }
+.cp-card .gmt { font-size: var(--fs-xs); color: var(--muted); line-height: 1.4; }
+.cp-card .cp-t { margin-top: auto; padding-top: 6px; font-size: 11px; color: var(--muted); }
+.cp-play { display: flex; flex-direction: column; gap: var(--space-4); align-items: stretch; }
+.cp-head { display: flex; justify-content: center; min-height: 32px; }
+.cp-turn { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--hn-line, var(--border)); font-size: var(--fs-sm); }
+.cp-turn.win { background: var(--hn-soft, var(--surface)); font-weight: 500; }
+.cp-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.cp-dot.blu { background: var(--hn-blue, var(--geco-blue)); } .cp-dot.rosa { background: var(--hn-pink, var(--sakura)); }
+.cp-rule { margin: 0; line-height: 1.5; text-align: center; }
+/* Tris */
+.cp-tris { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: min(100%, 300px); margin: 0 auto; }
+.cp-cell { aspect-ratio: 1; border-radius: 14px; border: 1px solid var(--hn-line, var(--border)); background: var(--hn-card, var(--card)); padding: 14%; cursor: pointer; }
+.cp-cell:disabled { cursor: default; opacity: 1; color: inherit; }
+.cp-cell svg { width: 100%; height: 100%; display: block; }
+.cp-cell.hit { background: var(--hn-soft, var(--surface)); border-color: var(--hn-text, var(--text)); }
+/* Quattro in fila */
+.cp-fila { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 8px; border-radius: 16px; background: var(--hn-soft, var(--surface)); border: 1px solid var(--hn-line, var(--border)); width: min(100%, 340px); margin: 0 auto; }
+.cp-col { display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 8px; }
+.cp-col:disabled { cursor: default; }
+.cp-hole { aspect-ratio: 1; border-radius: 50%; background: var(--hn-card, var(--card)); border: 1px solid var(--hn-line, var(--border)); display: block; transition: background .15s; }
+.cp-hole.blu { background: var(--hn-blue, var(--geco-blue)); border-color: transparent; }
+.cp-hole.rosa { background: var(--hn-pink, var(--sakura)); border-color: transparent; }
+.cp-hole.hit { box-shadow: 0 0 0 3px var(--hn-text, var(--text)); }
+/* Quadratini */
+.cp-quadri { width: min(100%, 320px); margin: 0 auto; display: block; }
+.cp-quadri .pt { fill: var(--hn-text, var(--text)); }
+.cp-quadri .ln { cursor: pointer; }
+.cp-quadri .ln line { stroke: var(--hn-line, var(--border)); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2 6; }
+.cp-quadri .ln.on { cursor: default; }
+.cp-quadri .ln.on line { stroke-dasharray: none; stroke-width: 5; }
+.cp-quadri .ln.on.blu line { stroke: var(--hn-blue, var(--geco-blue)); } .cp-quadri .ln.on.rosa line { stroke: var(--hn-pink, var(--sakura)); }
+.cp-quadri rect.blu { fill: color-mix(in srgb, var(--hn-blue, var(--geco-blue)) 30%, transparent); } .cp-quadri rect.rosa { fill: color-mix(in srgb, var(--hn-pink, var(--sakura)) 35%, transparent); }
+.cp-count { display: flex; justify-content: center; align-items: center; gap: 8px; font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
+.cp-count span { color: var(--muted); }
+/* L'ultimo sasso */
+.cp-sassi { display: flex; flex-direction: column; gap: 12px; align-items: center; padding: var(--space-2) 0; }
+.cp-row { display: flex; gap: 10px; }
+.cp-stone { width: 34px; height: 28px; border-radius: 50%; border: 0; padding: 0; background: var(--hn-blue, var(--geco-blue)); opacity: .8; cursor: pointer; display: block; transition: transform .1s, opacity .1s; }
+.cp-stone.sel { background: var(--hn-pink, var(--sakura)); opacity: 1; transform: translateY(-3px); }
+.cp-stone.gone { background: none; border: 1px dashed var(--hn-line, var(--border)); opacity: 1; cursor: default; }
+.cp-play .pbtn:disabled { opacity: .45; cursor: default; }

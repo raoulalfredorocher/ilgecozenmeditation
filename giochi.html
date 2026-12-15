@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&display=swap"/>
   <link rel="stylesheet" href="styles/netto.css"/>
 </head>
-<!-- Giochi: videogiochi (Switch, Switch 2…), giochi da tavolo e di ruolo. Logica in js/pages/giochi/ -->
+<!-- Giochi: videogiochi (Switch, Switch 2…), giochi da tavolo e di ruolo, giochi da compagnia per due. Logica in js/pages/giochi/ -->
 <body class="zen zen-native nt" data-title="Giochi" data-back="passioni.html" data-add="#gx-add">
   <script type="module" src="js/core/auth-guard.js"></script>
   <template id="zen-header-actions">
@@ -32,11 +32,11 @@
 
   <main class="zen-main" style="gap:var(--space-4)">
     <div class="page-tabs">
-      <div class="segmented scroll" role="group" aria-label="Sezioni">
+      <div class="segmented gx-tabs" role="group" aria-label="Sezioni">
         <button type="button" data-tab="coll" aria-pressed="true">Collezione</button>
         <button type="button" data-tab="wish" aria-pressed="false">Wishlist</button>
         <button type="button" data-tab="tavolo" aria-pressed="false">Da tavolo</button>
-        <button type="button" data-tab="idee" aria-pressed="false">Idee</button>
+        <button type="button" data-tab="duo" aria-pressed="false">Compagnia</button>
       </div>
     </div>
     <div class="gx-tools" id="gx-tools">
@@ -47,7 +47,7 @@
     <section class="tab-panel" id="p-coll"></section>
     <section class="tab-panel" id="p-wish" hidden></section>
     <section class="tab-panel" id="p-tavolo" hidden></section>
-    <section class="tab-panel" id="p-idee" hidden></section>
+    <section class="tab-panel" id="p-duo" hidden></section>
     <button type="button" id="gx-add" hidden aria-hidden="true" tabindex="-1"></button>
   </main>
   <script type="module" src="js/pages/giochi/main.js"></script>
