@@ -14,6 +14,7 @@ import { waitForUser } from '../../core/auth-guard.js';
 import { db, auth } from '../../core/db.js';
 import { doc, getDoc, setDoc } from '../../core/firestore.js';
 import { ageFromBirth } from '../../core/vita.js';
+import { loadProfilo, conProfilo } from '../../core/profilo.js';
 import { icon } from '../../ui/icons.js';
 import { openSheet, closeSheet } from '../../ui/shell.js';
 import { escapeHtml as esc } from '../../core/dom.js';
@@ -134,7 +135,8 @@ function renderLife(profile) {
   const sub = document.getElementById('life-sub');
   if (!age) {
     document.getElementById('life-pct').textContent = '–';
-    sub.innerHTML = 'Aggiungi la data di nascita nel profilo per vedere la linea. <a href="alimentazione.html?profilo=1#risultati">Apri il profilo</a>';
+    sub.innerHTML = 'Aggiungi la data di nascita nel profilo per vedere la linea. <a href="#" id="life-prof">Apri il profilo</a>';
+    document.getElementById('life-prof').addEventListener('click', async e => { e.preventDefault(); (await import('../../ui/profilo-sheet.js')).openProfiloForm(); });
     return;
   }
   const pct = Math.min(age / LIFE_YEARS * 100, 100);
@@ -253,11 +255,12 @@ renderAll();
 renderLife(null);
 
 waitForUser().then(async () => {
-  const [d, o, p] = await Promise.all([getDoc(ref('data')), getDoc(ref('obiettivi')), getDoc(doc(db, 'users', auth.currentUser.uid, 'macros', 'profiles'))]);
+  const [d, o, p, prof] = await Promise.all([getDoc(ref('data')), getDoc(ref('obiettivi')), getDoc(doc(db, 'users', auth.currentUser.uid, 'macros', 'profiles')), loadProfilo()]);
   const dd = d.exists() ? d.data() : {};
   if (dd.v === 2) { D.values = dd.values || {}; D.mission = dd.mission || ''; D.sections = dd.sections || []; }
   const od = o.exists() ? o.data() : {};
   if (od.v === 2) G.goals = od.goals || {};
   renderAll();
-  renderLife(p.exists() ? p.data().tdeeForm : null);
+  renderLife(conProfilo(p.exists() ? p.data().tdeeForm : null, prof));
+  addEventListener('zen:profilo', e => renderLife(conProfilo(p.exists() ? p.data().tdeeForm : null, e.detail)));
 }).catch(e => console.error('direction', e));

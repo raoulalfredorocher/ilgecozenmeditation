@@ -5,7 +5,8 @@
  *   diet/current        { days: [7 giorni], name, dietId }      ← dieta attiva
  *   saved_diets/{id}    { name, date, goal, diet: [7 giorni] }  ← raccolta delle diete
  *   food_diary/{AAAA-MM-GG}  { meals: [...] }                   ← diario
- *   macros/profiles     { profiles, activeIdx, tdeeForm }       ← tdeeForm = il profilo (una volta sola)
+ *   macros/profiles     { profiles, activeIdx, tdeeForm }       ← tdeeForm = misure (peso, grasso, storico) e passi
+ *   direction/profilo   sesso, nascita, nazione, altezza, attività (e i dati personali) ← core/profilo.js, unica fonte
  *   macros/foods        { foods: [...] }                        ← alimenti aggiunti a mano
  *   recipes             { id, name, cat, nat, url, photo, kcal, prot, carb, fat, ingredients[], steps[] }
  *
@@ -26,6 +27,7 @@ import { collection, query, where, onSnapshot, doc as fsDoc } from 'https://www.
 import { calcTdee, profileOn, stepsKcal, dayBalance, isForza } from '../../core/bilancio.js';
 import { dateKey, parseKey, addDays } from '../../core/attivita.js';
 import { mergeManual } from '../../core/salute-merge.js';
+import { subscribeProfilo, conProfilo, senzaProfilo } from '../../core/profilo.js';
 
 /** Nomi dei giorni (indice 0 = lunedì, come nella dieta), loro iniziali e mesi in minuscolo. */
 export const DAY_NAMES = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
@@ -184,7 +186,9 @@ export const state = {
   diets: [],            // raccolta delle diete (saved_diets)
   diary: {},
   recipes: [],
-  profile: {},          // profilo dell'utente (una volta sola)
+  profile: {},          // modulo del TDEE (misure) con sopra i dati del profilo (sesso, nascita, altezza…)
+  tdeeRaw: {},          // il modulo del TDEE come sta in macros/profiles
+  profilo: null,        // direction/profilo
   customFoods: [],
   health: {},           // dati dell'orologio per giorno (passi, battito a riposo…), da Apple Salute
   bilancia: {},         // pesate della bilancia per giorno: { 'AAAA-MM-GG': { peso, grasso, acqua, muscoli, ossa, viscerale, metabolismo, bmi, ora } }
@@ -218,12 +222,13 @@ function planAverage() {
 }
 /** Riscrive macros/profiles: il profilo più la media del piano (il riepilogo che legge l'assistente). */
 async function writeProfileDoc() {
-  const form = state.profile || {};
+  const form = senzaProfilo(state.tdeeRaw, state.profilo);   // i dati del profilo restano solo nel profilo
   await saveMacrosProfiles([{ name: state.diet.name, ...planAverage(), tdee: form }], 0, form);
 }
 /** Salva il profilo (con lo storico delle misure) e avvisa con 'profile'. */
 export async function saveProfile(form) {
-  state.profile = form;
+  state.tdeeRaw = form;
+  state.profile = conProfilo(form, state.profilo);
   await writeProfileDoc();
   emit('profile');
 }
@@ -320,6 +325,8 @@ export function startSync() {
   waitForAuth().then(user => {
     const uid = user?.uid;
     if (!db || !uid) return;
+    // il profilo (sesso, nascita, altezza, attività) è l'unica fonte di quei dati: si sovrappone al modulo del TDEE
+    subscribeProfilo(p => { state.profilo = p; state.profile = conProfilo(state.tdeeRaw, p); emit('profile'); });
     // allenamenti fatti davvero (ultimi 120 giorni): il TDEE di ogni giorno ne tiene conto
     const from = dateKey(new Date(Date.now() - 120 * 86400000));
     try { onSnapshot(query(collection(db, 'users', uid, 'allenamenti_registro'), where('data', '>=', from)), snap => {
@@ -346,7 +353,8 @@ export function startSync() {
   });
   subscribeRecipes(list => { state.recipes = list; state.ready.recipes = true; emit('recipes'); });
   subscribeMacrosProfiles((profiles, activeIdx, tdeeForm) => {
-    state.profile = tdeeForm?.peso ? tdeeForm : (profiles?.[activeIdx]?.tdee || {});
+    state.tdeeRaw = tdeeForm?.peso ? tdeeForm : (profiles?.[activeIdx]?.tdee || {});
+    state.profile = conProfilo(state.tdeeRaw, state.profilo);
     emit('profile');
   });
   subscribeCustomFoods(list => { state.customFoods = list; emit('foods'); });
