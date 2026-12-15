@@ -225,7 +225,7 @@ function slidePersone() {
     <h2 class="wk-h">Scegli 2 persone da contattare</h2>
     <p class="wk-p">Cerca nel tuo CRM personale chi vuoi sentire questa settimana.</p>
     <div id="pp-host"></div>
-    <a class="wk-link" href="armonia-sociale.html">Apri Armonia Sociale →</a>
+    <a class="wk-link" href="armonia-sociale.html?da=weekly&amp;w=${W}">Apri Armonia Sociale →</a>
   </section>`;
 }
 
@@ -665,7 +665,10 @@ waitForUser().then(async () => {
     const d = (await getDoc(weekRef(W))).data();
     if (d) rec = { ...rec, ...d, emozioni: { keys: [], testo: '', ids: {}, ...(d.emozioni || {}) }, contatti: d.contatti || [] };
   } catch (e) { console.warn('weekly carica', e); }
-  renderSlide(0);
+  // ritorno da Armonia Sociale (?s=persone): si riparte dallo step dei contatti
+  const back = SLIDES.findIndex(x => x.id === new URLSearchParams(location.search).get('s'));
+  cur = back > 0 ? back : 0;
+  renderSlide(cur);
   subscribeBucketList(list => { dreams = list; if (SLIDES[cur].id === 'bucket') drawBucket(); });
   subscribeContacts(list => { contacts = list; if (SLIDES[cur].id === 'persone' && document.activeElement?.id !== 'pp-q') drawPeople(); });
 });

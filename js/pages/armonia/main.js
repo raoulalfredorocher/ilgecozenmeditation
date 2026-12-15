@@ -377,3 +377,17 @@ waitForUser().then(() => subscribeContacts(list => {
   render();
   if (detail.isOpen() && detailId) openDetail(detailId);
 }));
+
+// Arrivo dal Weekly Check-in (step 6): pulsante fisso per tornare allo stesso punto del check-in
+{
+  const sp = new URLSearchParams(location.search);
+  const w = sp.get('w');
+  if (sp.get('da') === 'weekly') {
+    const a = document.createElement('a');
+    a.href = `weekly.html?s=persone${/^\d{4}-\d{2}-\d{2}$/.test(w || '') ? `&w=${w}` : ''}`;
+    a.className = 'btn primary';
+    a.textContent = '← Torna al check-in';
+    a.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.22);border-radius:999px;padding:0 20px;min-height:46px;display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap';
+    document.body.append(a);
+  }
+}
