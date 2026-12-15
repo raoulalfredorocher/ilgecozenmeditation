@@ -1,7 +1,7 @@
 /**
  * compagnia.js — Giochi da compagnia: passatempi per due persone sullo stesso telefono.
  * Niente punteggi salvati, niente dati in Firestore: si gioca, si ricomincia.
- * Giochi tradizionali di carta e matita, con grafica propria: Tris, Quattro in fila, Quadratini, L'ultimo sasso.
+ * Giochi tradizionali di carta e matita, con grafica propria: Tris, F4, Quadratini, L'ultimo sasso.
  */
 import { createSheet } from '../../ui/dialog.js';
 
@@ -13,7 +13,7 @@ const endLine = w => w < 0 ? '<span class="cp-turn">Pareggio</span>' : `<span cl
 /** Elenco dei giochi: chiave, nome, una riga di regole. */
 export const DUO = [
   { k: 'tris', n: 'Tris', d: 'Tre segni in fila, in orizzontale, verticale o diagonale.', t: '1 min' },
-  { k: 'fila', n: 'Quattro in fila', d: 'Le pedine cadono in basso: allineane quattro prima dell’altro.', t: '5 min' },
+  { k: 'fila', n: 'F4', d: 'Le pedine cadono in basso: allineane quattro prima dell’altro.', t: '5 min' },
   { k: 'quadri', n: 'Quadratini', d: 'Traccia un lato a turno; chi chiude un quadrato lo colora e rigioca.', t: '5 min' },
   { k: 'sassi', n: 'L’ultimo sasso', d: 'Togli quanti sassi vuoi da una sola fila: chi prende l’ultimo perde.', t: '2 min' },
 ];
@@ -77,7 +77,7 @@ function tris(start = 0) {
   };
 }
 
-// ═══ Quattro in fila (6 righe × 7 colonne, le pedine cadono) ═══════════════
+// ═══ F4: quattro in fila (6 righe × 7 colonne, le pedine cadono) ═══════════════
 function fila(start = 0) {
   const R = 6, C = 7, b = Array.from({ length: R }, () => Array(C).fill(-1)); let win = [];
   const four = (r, c, p) => {
