@@ -24,7 +24,8 @@
       position: fixed; left: 0; right: 0;
       top: calc(var(--safe-top) + var(--header-h));
       bottom: calc(var(--safe-bottom) + 64px);
-      width: 100%; height: auto; border: 0; background: var(--bg);
+      width: 100%;
+      height: calc(100dvh - var(--safe-top) - var(--header-h) - var(--safe-bottom) - 64px); border: 0; background: var(--bg);
     }
   </style>
 </head>
