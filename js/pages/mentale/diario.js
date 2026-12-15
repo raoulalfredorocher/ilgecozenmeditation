@@ -82,7 +82,7 @@ function rowHTML(e) {
     if (!text && e.audio) title = 'Nota vocale';
     else ({ title, rest: prev } = splitFirstSentence(text));
   }
-  const moods = [e.audio && `Audio ${audio.fmtDur(e.audio.dur || 0)}`, ...(e.emozioni || []).map(labelOf)].filter(Boolean).join(' · ');
+  const moods = [e.audio && `Audio ${audio.fmtDur(e.audio.dur || 0)}`, ...(e.emozioni || []).map(labelOf), ...(Array.isArray(e.tags) ? e.tags.map(t => '#' + t) : [])].filter(Boolean).join(' · ');
   return `<button type="button" class="j-row" data-id="${esc(e._docId)}">
       <span class="j-day"><b>${d.getDate()}</b><span>${GIORNI_BREVI[d.getDay()]}</span></span>
       <span class="j-main">
