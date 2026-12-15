@@ -25,7 +25,7 @@
    si svuotano le copie sul telefono e si ricarica, una volta sola per apertura. */
 setTimeout(function () {
   try {
-    if (document.querySelector('.zen-header') || /login\.html$/.test(location.pathname) || sessionStorage.getItem('zen_heal')) return;
+    if (document.querySelector('.zen-header, [data-self-drawn]') || /login\.html$/.test(location.pathname) || sessionStorage.getItem('zen_heal')) return;
     sessionStorage.setItem('zen_heal', '1');
     var done = function () { location.reload(); };
     var work = [];
