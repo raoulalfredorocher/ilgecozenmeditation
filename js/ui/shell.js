@@ -246,6 +246,10 @@ function buildProfileSheet() {
       <div class="list"><button type="button" class="list-row" id="zen-pin-open">
         <span class="dot-icon sakura">${icon('lock')}</span>
         <span class="grow">PIN di download<span class="zen-muted" id="zen-pin-sub" style="display:block;font-size:var(--fs-xs)">Chiesto a ogni scarico di file</span></span>
+        ${icon('back', 'sm chev')}</button>
+        <button type="button" class="list-row" id="zen-mail-open">
+        <span class="dot-icon sky">${icon('mail')}</span>
+        <span class="grow">Mail<span class="zen-muted" style="display:block;font-size:var(--fs-xs)">Casella Gmail e password per app</span></span>
         ${icon('back', 'sm chev')}</button></div>
     </div>
     <div class="zen-section" style="margin-bottom:var(--space-6)">
@@ -276,6 +280,10 @@ function buildProfileSheet() {
   });
   document.querySelector('[data-open-sheet="zen-profile"]')?.addEventListener('click', async () => {
     try { const P = await import('../core/pin.js'); await P.pinIsSet(); document.getElementById('zen-pin-sub').textContent = P.pinState().set ? 'Impostato · chiesto a ogni scarico' : 'Non impostato · lo creerai al primo scarico'; } catch { /* ok */ }
+  });
+  document.getElementById('zen-mail-open').addEventListener('click', async () => {
+    closeSheet('zen-profile');
+    (await import('./mail-sheet.js')).askMail();
   });
   document.getElementById('zen-dati-open').addEventListener('click', async () => {
     closeSheet('zen-profile');

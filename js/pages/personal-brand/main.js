@@ -11,7 +11,7 @@ import { waitForUser } from '../../core/auth-guard.js';
 import { icon } from '../../ui/icons.js';
 import { createSheet, toast, compressImage, downloadCSV } from '../../ui/dialog.js';
 import { armed, debounce } from '../comune.js';
-import { initSkincare, openEditor as openRoutine, askToken, askMail } from './skincare.js';
+import { initSkincare, openEditor as openRoutine, askToken } from './skincare.js';
 
 const $ = id => document.getElementById(id);
 const CATS = ['Magliette', 'Polo', 'Camicie', 'Maglie Eleganti', 'Maglioni', 'Felpe', 'Giacche', 'Pantaloni', 'Pantaloncini corti', 'Scarpe', 'Accessori', 'Abbigliamento Tecnico', 'Intimo'];
@@ -243,13 +243,11 @@ picker.el.addEventListener('click', e => { const s = e.target.closest('[data-sec
 const openSectionPicker = () => picker.open();
 
 const more = createSheet({ title: 'Personal brand', body: `<div class="zen-section"><div class="zen-eyebrow">Skin care</div><div class="list">
-  <button type="button" class="list-row" id="x-mail">${icon('mail', 'sm')}<span class="grow">Mail delle routine<span class="xsmall zen-muted" style="display:block">casella Gmail e password per app</span></span></button>
   <button type="button" class="list-row" id="x-todo">${icon('check', 'sm')}<span class="grow">Collega Todoist<span class="xsmall zen-muted" style="display:block">token API</span></span></button></div></div>
   <div class="zen-section"><div class="zen-eyebrow">Esporta</div><div class="list">
   <button type="button" class="list-row" id="x-capi">${icon('download', 'sm')}<span class="grow">Guardaroba<span class="xsmall zen-muted" style="display:block">.csv · tutti i capi</span></span></button>
   <button type="button" class="list-row" id="x-insp">${icon('download', 'sm')}<span class="grow">Ispirazione<span class="xsmall zen-muted" style="display:block">.csv · idee e note</span></span></button></div></div>` });
 $('pb-more')?.addEventListener('click', () => more.open());
-more.$('#x-mail').addEventListener('click', () => { more.close(); askMail(); });
 more.$('#x-todo').addEventListener('click', () => { more.close(); askToken(); });
 more.$('#x-capi').addEventListener('click', () => {
   downloadCSV([['Nome', 'Categoria', 'Marca', 'Taglia', 'Vestibilità', 'Colore', 'Stile', 'Anno', 'Stelle'], ...capi.map(c => [c.nome, c.categoria, c.marca, c.taglia, c.vestibilita, c.colore, c.stile, c.anno, c.stelle])], `guardaroba_${new Date().toISOString().slice(0, 10)}.csv`);

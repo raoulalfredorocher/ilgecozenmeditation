@@ -9,6 +9,7 @@ import { doc, getDoc, setDoc, onSnapshot } from '../../core/firestore.js';
 import { icon } from '../../ui/icons.js';
 import { createSheet, toast } from '../../ui/dialog.js';
 import { armed } from '../comune.js';
+import { askMail, loadMailUser } from '../../ui/mail-sheet.js';
 
 const $ = id => document.getElementById(id);
 const DAYS = [['mon', 'Lun'], ['tue', 'Mar'], ['wed', 'Mer'], ['thu', 'Gio'], ['fri', 'Ven'], ['sat', 'Sab'], ['sun', 'Dom']];
@@ -18,7 +19,6 @@ const LS_TOKEN = 'zen_todoist_token';
 let routine = [], unsub = null;
 const ref = () => doc(db, 'users', auth.currentUser.uid, 'direction', 'skincare');
 const tokenRef = () => doc(db, 'users', auth.currentUser.uid, 'direction', 'todoist');
-const mailRef = () => doc(db, 'users', auth.currentUser.uid, 'direction', 'mail_gmail');
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 let mailUser = '';
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -147,7 +147,7 @@ sheet.el.addEventListener('submit', async e => {
   readForm();
   if (!draft.nome) { sheet.$('#sc-nome').focus(); return; }
   if (draft.freq.tipo === 'settimana' && !draft.freq.giorni.length) { toast('Scegli almeno un giorno'); return; }
-  if (draft.mail && !mailUser) { const ok = await askMail(); if (!ok) return; }
+  if (draft.mail && !mailUser) { const ok = await askMail(); if (!ok) return; mailUser = await loadMailUser(); }
   if (wantTodo && !token) { const ok = await askToken(); if (!ok) return; }
   const r = draft, wasLinked = !!r.todoist?.id;
   sheet.close();
@@ -185,28 +185,6 @@ tokSheet.el.addEventListener('click', async e => {
   tokResolve?.(false); tokResolve = null;
 });
 
-// ─── Casella Gmail per le mail (la usa il workflow "Mail Skin care") ─────────
-const mailSheet = createSheet({ title: 'Mail delle routine', body: '', onClose: () => { mailResolve?.(false); mailResolve = null; } });
-let mailResolve = null;
-export function askMail() {
-  mailSheet.setBody(`<form class="stack" id="ml-form" novalidate>
-    <p class="s" style="margin:0;line-height:1.5">Le mail partono dalla tua casella Gmail verso te stesso. Serve una <b>password per app</b>: <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">creala qui</a> (16 lettere) e incollala sotto. Resta nel tuo account, mai nel codice.</p>
-    <div class="field"><label class="field-lbl" for="ml-user">Indirizzo Gmail</label><input class="input" id="ml-user" type="email" value="${esc(mailUser)}" autocomplete="email" spellcheck="false"/></div>
-    <div class="field"><label class="field-lbl" for="ml-pass">Password per app</label><input class="input" id="ml-pass" type="password" placeholder="${mailUser ? '•••• già salvata: lascia vuoto per tenerla' : 'xxxx xxxx xxxx xxxx'}" autocomplete="off"/></div>
-    <button class="pbtn block" type="submit">Salva</button></form>`);
-  mailSheet.open();
-  return new Promise(res => { mailResolve = res; });
-}
-mailSheet.el.addEventListener('submit', async e => {
-  e.preventDefault();
-  const user = mailSheet.$('#ml-user').value.trim(), pass = mailSheet.$('#ml-pass').value.replace(/\s+/g, '');
-  if (!/^[^@\s]+@[^@\s]+$/.test(user)) { mailSheet.$('#ml-user').focus(); return; }
-  if (!pass && !mailUser) { mailSheet.$('#ml-pass').focus(); return; }
-  try { await setDoc(mailRef(), pass ? { user, pass, updatedAt: Date.now() } : { user, updatedAt: Date.now() }, { merge: true }); }
-  catch (err) { console.error(err); toast('Errore nel salvataggio. Riprova.'); return; }
-  mailUser = user; mailResolve?.(true); mailResolve = null; mailSheet.close(); toast('Casella salvata');
-});
-
 // ─── Avvio ──────────────────────────────────────────────────────────────────
 export function initSkincare() {
   $('tab-skincare').addEventListener('click', e => {
@@ -215,7 +193,7 @@ export function initSkincare() {
   });
   render();
   loadToken();
-  getDoc(mailRef()).then(s => { mailUser = s.data()?.user || ''; }).catch(() => {});
+  loadMailUser().then(u => { mailUser = u; });
   unsub?.();
   unsub = onSnapshot(ref(), s => { routine = s.data()?.routine || []; render(); }, err => console.warn('skincare', err));
 }
