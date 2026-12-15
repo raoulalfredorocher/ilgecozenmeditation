@@ -47,6 +47,18 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['kcal', 'bpmMedio', 'bpmMax', 'orologio', 'hk']);
     }
 
+    // Mail delle routine Skin care (scripts/mail_skincare.py, GitHub Actions, stesso utente dedicato):
+    // legge le routine e la casella Gmail impostata nell'app, tiene l'ora dell'ultimo giro. Nient'altro.
+    match /users/{uid}/direction/skincare {
+      allow read: if isZeppSync();
+    }
+    match /users/{uid}/direction/mail_gmail {
+      allow read: if isZeppSync();
+    }
+    match /users/{uid}/direction/skincare_mail {
+      allow read, create, update: if isZeppSync();
+    }
+
     // Collezioni di primo livello sotto users/{uid}/
     function isKnownCollection(col) {
       return col in [

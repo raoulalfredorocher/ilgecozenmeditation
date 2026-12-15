@@ -1,0 +1,30 @@
+# Mail delle routine Skin care (Personal brand): ogni 15 minuti controlla se una routine con "Avvisami via mail" deve scattare.
+# Gratis (repository pubblico). Stesso utente dedicato del sync Zepp: secret ZEPP_SYNC_PASSWORD e FIREBASE_UID.
+# La casella Gmail (indirizzo + password per app) la imposta l'utente nell'app, non sta nel repository.
+name: Mail Skin care
+
+on:
+  schedule:
+    - cron: '4,19,34,49 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: mail-skincare
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  mail:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/mail_skincare.py
+        env:
+          ZEPP_SYNC_PASSWORD: ${{ secrets.ZEPP_SYNC_PASSWORD }}
+          FIREBASE_UID: ${{ secrets.FIREBASE_UID }}
