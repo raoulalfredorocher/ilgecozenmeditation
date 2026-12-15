@@ -61,7 +61,7 @@ function pressureCard() {
       <div class="gz-legend"><span><i style="background:var(--danger)"></i>massima</span><span><i style="background:var(--primary)"></i>minima</span></div>` : '<p class="s">Nessuna misura ancora.</p>'}
     <p class="gz-rif">Riferimento: sotto 120/80 è ottimale; 120–129 / 80–84 normale; 130–139 / 85–89 normale-alta; da 140/90 in su è ipertensione (si conferma con più misure). Misura da seduto, dopo 5 minuti di riposo, alla stessa ora.</p>
     ${L.slice(0, 5).map(x => row('pressione', x.id, `${x.sys}/${x.dia} mmHg`, `${fdate(x.d)}${x.ora ? ' ' + esc(x.ora) : ''}${x.fc ? ` · ${x.fc} bpm` : ''}`)).join('')}
-    <div class="gz-add" style="margin-top:var(--space-3)"><button type="button" class="pri" data-add="pressione">＋ Pressione</button></div></div></div>`;
+    </div></div>`;
 }
 
 /** Glicemia: un'unica curva con le misure col dito e quella a digiuno degli esami del sangue, distinguibili dal simbolo. */
@@ -84,7 +84,7 @@ function glucoseCard() {
     ${info ? `<details class="gz-info"><summary>Cos'è, valori e cosa comporta</summary><dl class="gz-dl"><dt>Cos'è</dt><dd>${esc(info.cos)}</dd><dt>Valori di riferimento</dt><dd>${esc(info.rif)}</dd><dt>Se è alta</dt><dd>${esc(info.alto)}</dd><dt>Se è bassa</dt><dd>${esc(info.basso)}</dd></dl></details>` : ''}
     ${labs.slice(0, 3).map(x => row('esami', x.id, `${val(x)} ${esc(x.u || 'mg/dL')}`, `${fdate(x.d)} · esame del sangue${x.lab ? ' · ' + esc(x.lab) : ''}`)).join('')}
     ${fingers.slice(0, 5).map(x => row('glicemia', x.id, `${it(x.v)} mg/dL`, `${fdate(x.d)}${x.ora ? ' ' + esc(x.ora) : ''} · ${CTX[x.ctx] || ''}`)).join('')}
-    <div class="gz-add" style="margin-top:var(--space-3)"><button type="button" class="pri" data-add="glicemia">＋ Glicemia</button></div></div></div>`;
+    </div></div>`;
 }
 
 /** I quattro valori chiave per cuore e metabolismo: HDL, glicemia, proteina C reattiva, lipoproteina(a). */
@@ -192,27 +192,42 @@ function labsList() {
 }
 
 function labsCard() {
-  const all = labsData(), cnt = l => all.filter(e => e.sem?.luce === l).length;
-  const anni = [...new Set(list('esami').map(x => x.d.slice(0, 4)))].sort().reverse();
   return `<div class="gz-sec" id="labs-sec"><div class="cap">Esami del sangue</div>
-    <input class="input" id="sl-q" type="search" placeholder="Cerca un esame (es. glicemia, colesterolo, tiroide)" value="${esc(q)}" autocomplete="off" aria-label="Cerca un esame"/>
-    <div class="gz-filters"><div class="segmented gz-luci" role="group" aria-label="Semaforo">${Object.entries(LUCI).map(([k, l]) => `<button type="button" data-luce="${k}" aria-pressed="${luceF === k}">${k === 'tutti' ? l : `${dot(k)}${l} <small>${cnt(k)}</small>`}</button>`).join('')}</div>
-      <select class="input" id="sl-anno" aria-label="Anno"><option value="">Tutti gli anni</option>${anni.map(y => `<option value="${y}"${annoF === y ? ' selected' : ''}>${y}</option>`).join('')}</select></div>
     <details class="gz-info" style="margin:0"><summary>Come funziona il semaforo</summary>
       <p><span class="gz-luce l-verde"></span>Verde: nel riferimento in almeno 2 esami consecutivi.</p>
       <p><span class="gz-luce l-giallo"></span>Giallo: appena fuori dal riferimento (entro il 10%), oppure rientrato dopo un valore fuori: da monitorare. Dopo un giallo, anche un valore corretto resta giallo; torna verde alla misura giusta successiva.</p>
       <p><span class="gz-luce l-rosso"></span>Rosso: fuori dal riferimento di oltre il 10%.</p>
       <p><span class="gz-luce l-grigio"></span>Grigio: un solo esame nel riferimento: serve il secondo.</p></details>
-    <div class="gz-sec" id="sl-labs">${labsList()}</div>
-    <div class="gz-add"><button type="button" class="pri" data-add="esami">＋ Valore a mano</button></div></div>`;
+    <div class="gz-sec" id="sl-labs">${labsList()}</div></div>`;
+}
+
+// Valori ematici: un'unica scheda con, in alto, i pulsanti per aggiungere e i filtri (quelli delle vecchie schede + ricerca, semaforo, anno).
+const VISTE = [['tutti', 'Tutti'], ['chiave', 'In evidenza'], ['esami', 'Esami'], ['pressione', 'Pressione'], ['glicemia', 'Glicemia']];
+let vista = 'tutti';
+function valoriPanel() {
+  const all = labsData(), cnt = l => all.filter(e => e.sem?.luce === l).length;
+  const anni = [...new Set(list('esami').map(x => x.d.slice(0, 4)))].sort().reverse();
+  const conEsami = vista === 'tutti' || vista === 'esami';
+  const top = `<div class="gz-add sl-addbar"><button type="button" class="pri" data-add="esami">＋ Esame</button><button type="button" data-add="pressione">＋ Pressione</button><button type="button" data-add="glicemia">＋ Glicemia</button></div>
+    <div class="chips sl-viste" role="group" aria-label="Mostra">${VISTE.map(([k, l]) => `<button type="button" data-vista="${k}" aria-pressed="${vista === k}">${l}</button>`).join('')}</div>
+    ${conEsami ? `<input class="input" id="sl-q" type="search" placeholder="Cerca un esame" value="${esc(q)}" autocomplete="off" aria-label="Cerca un esame"/>
+    <div class="gz-filters"><div class="segmented gz-luci" role="group" aria-label="Semaforo">${Object.entries(LUCI).map(([k, l]) => `<button type="button" data-luce="${k}" aria-pressed="${luceF === k}">${k === 'tutti' ? l : `${dot(k)}${l} <small>${cnt(k)}</small>`}</button>`).join('')}</div>
+      <select class="input" id="sl-anno" aria-label="Anno"><option value="">Tutti gli anni</option>${anni.map(y => `<option value="${y}"${annoF === y ? ' selected' : ''}>${y}</option>`).join('')}</select></div>` : ''}`;
+  const filtri = q || luceF !== 'tutti' || annoF;
+  const body = vista === 'chiave' ? heartCard() : vista === 'esami' ? labsCard() : vista === 'pressione' ? pressureCard() : vista === 'glicemia' ? glucoseCard()
+    : filtri ? labsCard() : heartCard() + pressureCard() + glucoseCard() + labsCard();
+  return top + body;
 }
 
 const TABS = [['valori', 'Valori ematici'], ['storico', 'Storico esami'], ['fare', 'Esami da fare']];
 let tab = TABS.some(t => t[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'valori';
-const PANELS = { valori: () => heartCard() + pressureCard() + glucoseCard() + labsCard(), storico: () => storicoHtml(), fare: () => fareHtml() };
+const PANELS = { valori: () => valoriPanel(), storico: () => storicoHtml(), fare: () => fareHtml() };
+const tabBar = document.getElementById('sl-tabs');
+tabBar.innerHTML = TABS.map(([k, l]) => `<button type="button" data-tab="${k}">${l}</button>`).join('');
+tabBar.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) goTab(b.dataset.tab); });
 function render() {
-  const bar = `<div class="segmented gz-tabs" role="group" aria-label="Sezioni di Salute">${TABS.map(([k, l]) => `<button type="button" data-tab="${k}" aria-pressed="${k === tab}">${l}</button>`).join('')}</div>`;
-  root.innerHTML = bar + PANELS[tab]();
+  tabBar.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
+  root.innerHTML = PANELS[tab]();
 }
 
 // ─── Inserimento ────────────────────────────────────────────────────────
@@ -260,7 +275,8 @@ root.addEventListener('keydown', e => { const gt = e.target.closest?.('[data-goe
 root.addEventListener('change', e => { if (e.target.id === 'sl-anno') { annoF = e.target.value; render(); } });
 root.addEventListener('input', e => {
   if (e.target.id !== 'sl-q') return;
-  q = e.target.value;
+  const before = !!q; q = e.target.value;
+  if (vista === 'tutti' && before !== !!q) { const pos = e.target.selectionStart; render(); const i = root.querySelector('#sl-q'); i.focus(); i.setSelectionRange(pos, pos); return; }
   root.querySelector('#sl-labs').innerHTML = labsList();
 });
 
@@ -286,12 +302,14 @@ moreSheet.el.addEventListener('click', e => { if (e.target.closest('[data-vault2
 function goTab(t) { tab = t; history.replaceState(null, '', '#' + tab); render(); scrollTo({ top: 0 }); }
 let armed = null;
 root.addEventListener('click', async e => {
+  const vs = e.target.closest('[data-vista]');
+  if (vs) { vista = vs.dataset.vista; return render(); }
   const lc = e.target.closest('[data-luce]');
   if (lc) { luceF = lc.dataset.luce; return render(); }
   const gx = e.target.closest('[data-goex]');
   if (gx) {
     const n = gx.dataset.goex;
-    if (q) { q = ''; luceF = 'tutti'; annoF = ''; render(); }
+    q = ''; luceF = 'tutti'; annoF = ''; vista = n === 'Glicemia' ? 'glicemia' : 'esami'; render();
     return (n === 'Glicemia' ? root.querySelector('#gl-card') : document.getElementById('ex-' + n))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   const tb = e.target.closest('[data-tab]');

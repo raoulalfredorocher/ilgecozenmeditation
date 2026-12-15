@@ -1168,3 +1168,14 @@ body.zen :is(.modal-overlay, .mo, .co, .vo, .po, .edit-overlay, .edit-item-overl
 .ef-count { font-size: var(--fs-xs); color: var(--muted); letter-spacing: .08em; text-transform: uppercase; padding-bottom: var(--space-2); }
 .ef-row.done b { text-decoration: line-through; color: var(--muted); }
 #gl-card, #sl-labs .gz-card { scroll-margin-top: 72px; }
+
+.page-tabs .segmented.sl-tabs { overflow: visible; }
+.page-tabs .segmented.sl-tabs > button { flex: 1 1 0; min-width: 0; padding: 0 4px; text-align: center; justify-content: center; white-space: nowrap; }
+@media (max-width: 359px) { .page-tabs .segmented.sl-tabs > button { font-size: .75rem; padding: 0 2px; } }
+.sl-addbar { justify-content: center; }
+.sl-viste { margin-top: 0; }
+.sl-viste > button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.sl-addbar { flex-wrap: nowrap; }
+.sl-addbar > button { padding: 0 12px; }
+.sl-viste { flex-wrap: wrap; justify-content: center; overflow: visible; margin: 0; padding: 0; gap: 6px; }
+.sl-viste > button { height: 32px; padding: 0 12px; }

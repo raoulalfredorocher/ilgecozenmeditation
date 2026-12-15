@@ -12,10 +12,11 @@ import { createSheet, toast } from '../../ui/dialog.js';
 import { escapeHtml as esc } from '../../core/dom.js';
 import { icon } from '../../ui/icons.js';
 import { requirePin } from '../../core/pin.js';
+import { GoogleAuthProvider, reauthenticateWithPopup } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js';
 
 const CHUNK = 700000;                        // caratteri base64 per documento (< 1 MiB)
 const MAX = 9 * 1024 * 1024;                 // 9 MB per file
-let files = {};
+let files = {}, driveFolder = '';
 const col = () => ['users', auth.currentUser.uid, 'direction'];
 const idxRef = () => doc(db, ...col(), 'esami_pdf');
 const chunkRef = (id, k) => doc(db, ...col(), `esamipdf_${id}_${k}`);
@@ -46,7 +47,7 @@ const guessYear = name => { const m = String(name).match(/(?<!\d)(20[0-3]\d)(?!\
 export const count = () => Object.keys(files).length;
 /** Ascolta l'indice dei referti (solo i metadati, non i pezzi dei file); restituisce la funzione per smettere. */
 export function watch(onChange) {
-  return onSnapshot(idxRef(), s => { files = s.exists() ? (s.data().files || {}) : {}; for (const id of [...sel]) if (!files[id]) sel.delete(id); onChange?.(); }, e => console.warn('referti', e));
+  return onSnapshot(idxRef(), s => { files = s.exists() ? (s.data().files || {}) : {}; driveFolder = s.exists() ? (s.data().driveFolder || '') : ''; for (const id of [...sel]) if (!files[id]) sel.delete(id); onChange?.(); }, e => console.warn('referti', e));
 }
 
 // ─── Pannello "Storico esami" ────────────────────────────────────────────
@@ -69,7 +70,7 @@ export function storicoHtml() {
       <button type="button" class="icon-btn" data-ed="${id}" aria-label="Modifica ${esc(f.name)}">${icon('more')}</button>`}</div>`;
   }).join('');
   return `<div class="gz-sec"><div class="cap">Storico esami</div>
-    <div class="gz-add"><button type="button" class="pri" id="st-add">＋ Carica referti</button>${L.length ? `<button type="button" id="st-sel">${selecting ? 'Annulla selezione' : 'Seleziona'}</button>` : ''}</div>
+    <div class="gz-add"><button type="button" class="pri" id="st-add">＋ Carica</button><button type="button" id="st-drive">Da Google Drive</button>${L.length ? `<button type="button" id="st-sel">${selecting ? 'Annulla selezione' : 'Seleziona'}</button>` : ''}</div>
     <input type="file" id="st-file" accept="application/pdf,.pdf,image/*" multiple hidden/>
     ${selecting ? `<div class="card gz-card st-bar"><span>${sel.size ? `${sel.size} ${sel.size === 1 ? 'selezionato' : 'selezionati'}` : 'Tocca i referti da scaricare'}</span>
       <div class="gz-add"><button type="button" id="st-selall">${sel.size === L.length ? 'Nessuno' : 'Tutti'}</button><button type="button" class="pri" id="st-zipsel"${sel.size ? '' : ' disabled'}>Scarica</button></div></div>` : ''}
@@ -87,6 +88,7 @@ export function bindStorico(root, redraw) {
   root.addEventListener('click', e => {
     const t = e.target;
     if (t.closest('#st-add')) return root.querySelector('#st-file').click();
+    if (t.closest('#st-drive')) return openDrive();
     if (t.closest('#st-sel')) { selecting = !selecting; sel.clear(); return redraw(); }
     if (t.closest('#st-selall')) { const all = sel.size === count(); sel.clear(); if (!all) Object.keys(files).forEach(id => sel.add(id)); return redraw(); }
     if (t.closest('#st-zipsel')) return zipDownload([...sel].filter(id => files[id]), `referti-selezionati-${stamp()}.zip`).then(ok => { if (ok) { selecting = false; sel.clear(); redraw(); } });
@@ -147,7 +149,7 @@ async function upload() {
       const b64 = await toBase64(p.file), id = newId(), n = Math.ceil(b64.length / CHUNK);
       for (let k = 0; k < n; k++) await setDoc(chunkRef(id, k), { d: b64.slice(k * CHUNK, (k + 1) * CHUNK) });
       const mime = p.file.type || 'application/pdf';
-      await setDoc(idxRef(), { files: { [id]: { year: p.year, name: p.label, size: p.file.size, n, added: Date.now(), tipo: p.tipo, mime } } }, { merge: true });
+      await setDoc(idxRef(), { files: { [id]: { year: p.year, name: p.label, size: p.file.size, n, added: Date.now(), tipo: p.tipo, mime, ...(p.drive ? { drive: p.drive } : {}) } } }, { merge: true });
     }
     pending = null; upSheet.close(); toast(`${list.length} ${list.length === 1 ? 'referto salvato' : 'referti salvati'}`);
   } catch (e) { console.error(e); msg.textContent = 'Errore: ' + (e.message || e); btn.disabled = false; }
@@ -320,4 +322,76 @@ vwSheet.el.addEventListener('click', e => {
   const f = files[b.dataset.vdl]; if (!f) return;
   // Il PIN è appena stato dato per aprirlo: si scarica subito.
   bytesOf(b.dataset.vdl).then(bytes => save(new Blob([bytes], { type: f.mime || 'application/pdf' }), fileName(f))).catch(err => toast('Non riesco a scaricare: ' + (err.message || err)));
+});
+
+// ─── Importa da Google Drive ─────────────────────────────────────────────
+// Chiede a Google il permesso di sola lettura su Drive (una finestra di Google), legge la cartella indicata e le sue sottocartelle,
+// poi mostra i file nella stessa schermata del caricamento normale. I file già importati (stesso id di Drive) vengono saltati.
+const DRIVE = 'https://www.googleapis.com/drive/v3/files';
+const drSheet = createSheet({ title: 'Importa da Google Drive', body: '<div id="st-dr"></div>' });
+function openDrive() {
+  drSheet.$('#st-dr').innerHTML = `<div class="stack">
+    <p class="zen-muted" style="margin:0">Incolla il link della cartella di Drive con i referti. Prendo tutti i PDF e le foto, anche nelle sottocartelle (se una sottocartella si chiama come un anno, uso quell'anno).</p>
+    <input class="input" id="dr-url" value="${esc(driveFolder ? 'https://drive.google.com/drive/folders/' + driveFolder : '')}" placeholder="https://drive.google.com/drive/folders/…" autocomplete="off"/>
+    <p id="dr-msg" class="s" style="min-height:1.3em;margin:0"></p>
+    <button type="button" class="btn accent block" id="dr-go">Collega Google e cerca i file</button>
+    <p class="s" style="margin:0">Google ti chiederà di consentire la sola lettura di Drive. I file finiscono nel tuo account dell'app, come quelli caricati a mano.</p></div>`;
+  drSheet.open();
+}
+async function driveList(token, folder, year, path, out) {
+  let page = '';
+  do {
+    const q = encodeURIComponent(`'${folder}' in parents and trashed = false`);
+    const r = await fetch(`${DRIVE}?q=${q}&fields=nextPageToken,files(id,name,mimeType,size,createdTime)&pageSize=200${page ? '&pageToken=' + page : ''}`, { headers: { Authorization: 'Bearer ' + token } });
+    if (!r.ok) throw new Error(`Drive ${r.status}: ${(await r.json().catch(() => ({})))?.error?.message || ''}`);
+    const j = await r.json();
+    for (const f of j.files || []) {
+      if (f.mimeType === 'application/vnd.google-apps.folder') { await driveList(token, f.id, /^(19|20)\d\d$/.test(f.name.trim()) ? +f.name.trim() : year, [...path, f.name], out); continue; }
+      if (f.mimeType !== 'application/pdf' && !/^image\//.test(f.mimeType)) continue;
+      out.push({ ...f, year: year || guessYear(f.name) || +String(f.createdTime).slice(0, 4), path });
+    }
+    page = j.nextPageToken || '';
+  } while (page);
+  return out;
+}
+/** Nome leggibile: i file "Documento_sanitario_<codice fiscale>_<data>" diventano "Esami del sangue <anno>". */
+const niceName = (f, n) => (/^Documento_sanitario_/i.test(f.name) ? `Esami del sangue ${f.year}${n > 1 ? ` (${n})` : ''}` : f.name.replace(/\.(pdf|jpe?g|png|heic|webp)$/i, ''));
+const guessTipo = (f) => { const t = (f.name + ' ' + f.path.join(' ')).toLowerCase(); return /cardio/.test(t) ? 'cardiologo' : /fisio/.test(t) ? 'fisioterapista' : /gastro|visita|endocrin|dermat/.test(t) ? 'visita' : /eco|rx|radio|risonanza|tac/.test(t) ? 'immagini' : /screenshot|^img/.test(f.name.toLowerCase()) ? 'altro' : 'sangue'; };
+drSheet.el.addEventListener('click', async e => {
+  if (!e.target.closest('#dr-go')) return;
+  const msg = t => { drSheet.$('#dr-msg').textContent = t; };
+  const m = drSheet.$('#dr-url').value.match(/folders\/([\w-]{10,})|[?&]id=([\w-]{10,})|^([\w-]{20,})$/);
+  const folder = m && (m[1] || m[2] || m[3]);
+  if (!folder) return msg('Incolla il link di una cartella di Drive.');
+  let token;
+  try {
+    const prov = new GoogleAuthProvider(); prov.addScope('https://www.googleapis.com/auth/drive.readonly');
+    prov.setCustomParameters({ login_hint: auth.currentUser.email || '' });
+    token = GoogleAuthProvider.credentialFromResult(await reauthenticateWithPopup(auth.currentUser, prov))?.accessToken;
+  } catch (err) { console.error(err); return msg('Google non ha dato il permesso: ' + (err.code || err.message)); }
+  if (!token) return msg('Google non ha restituito il permesso di lettura.');
+  try {
+    msg('Cerco i file nella cartella…');
+    const have = new Set(Object.values(files).map(f => f.drive).filter(Boolean));
+    const found = (await driveList(token, folder, 0, [], [])).filter(f => !have.has(f.id));
+    if (!found.length) return msg('Nessun file nuovo da importare in questa cartella.');
+    found.sort((a, b) => a.year - b.year || a.name.localeCompare(b.name));
+    const per = {};
+    const list = [];
+    for (let i = 0; i < found.length; i++) {
+      const f = found[i];
+      msg(`Scarico da Drive ${i + 1} di ${found.length}…`);
+      const r = await fetch(`${DRIVE}/${f.id}?alt=media`, { headers: { Authorization: 'Bearer ' + token } });
+      if (!r.ok) throw new Error(`«${f.name}»: Drive ${r.status}`);
+      const blob = await r.blob();
+      if (blob.size > MAX) { toast(`«${f.name}» supera i 9 MB: saltato`); continue; }
+      const k = /^Documento_sanitario_/i.test(f.name) ? (per[f.year] = (per[f.year] || 0) + 1) : 1;
+      list.push({ file: new File([blob], f.name, { type: f.mimeType }), label: niceName(f, k), year: f.year, tipo: guessTipo(f), drive: f.id });
+    }
+    // Numera solo dove serve: se in un anno c'è un solo "Esami del sangue", niente (1).
+    list.forEach(p => { if (/ \(1\)$/.test(p.label) && per[p.year] === 1) p.label = p.label.replace(/ \(1\)$/, ''); });
+    await setDoc(idxRef(), { driveFolder: folder }, { merge: true });
+    drSheet.close();
+    pending = list; drawUpload(); setTimeout(() => upSheet.open(), 250);
+  } catch (err) { console.error(err); msg('Errore: ' + (err.message || err)); }
 });
