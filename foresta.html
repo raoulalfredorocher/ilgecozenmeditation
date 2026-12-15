@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="Il Geco Zen"/>
+  <meta name="theme-color" content="#8FC8E8"/>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png"/>
+  <link rel="icon" type="image/png" href="assets/icons/favicon-48.png"/>
+  <title>Il Geco Zen — Foresta</title>
+  <link rel="stylesheet" href="styles/tokens.css"/>
+  <link rel="stylesheet" href="styles/zen.css"/>
+  <link rel="stylesheet" href="styles/foresta.css"/>
+</head>
+<body class="fr">
+  <script type="module" src="js/core/auth-guard.js"></script>
+
+  <canvas id="scena" aria-label="La tua foresta: tieni premuto a destra o a sinistra per camminare"></canvas>
+
+  <header class="fr-top">
+    <a class="fr-btn" href="passioni.html" aria-label="Indietro"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></a>
+    <div class="fr-title"><b>La mia foresta</b><span id="fr-count">…</span></div>
+    <button type="button" class="fr-btn" id="fr-avatar" aria-label="Cambia avatar"></button>
+  </header>
+
+  <div class="fr-info" id="fr-info" hidden></div>
+  <div class="fr-hint" id="fr-hint">Tieni premuto a destra o a sinistra per camminare</div>
+
+  <div class="fr-intro" id="fr-intro" hidden>
+    <div class="fr-intro-card">
+      <div class="fr-intro-k">La storia</div>
+      <p>C'era un bosco grande. Poi l'uomo ne ha bruciato una parte e lì è rimasta solo cenere.</p>
+      <p>Ogni focus che completi pianta un albero dove c'era il fuoco. Un albero alla volta, il bosco torna.</p>
+      <div class="fr-intro-k">Chi cammina nel bosco?</div>
+      <div class="fr-pick">
+        <button type="button" data-av="donna"><canvas width="120" height="140"></canvas><span>Lei</span></button>
+        <button type="button" data-av="uomo"><canvas width="120" height="140"></canvas><span>Lui</span></button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/pages/foresta/scena.js"></script>
+</body>
+</html>

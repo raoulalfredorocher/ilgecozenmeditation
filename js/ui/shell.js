@@ -32,6 +32,8 @@ import { loadProfilo, profiloCompleto, nomeCompleto } from '../core/profilo.js';
 import { report as screenReport } from './footer-guard.js';
 // Temi delle feste: palette, suono e decori all'attivazione
 import { FESTE, playFesta, rainFesta, showFesta, decorFesta } from './feste.js';
+// Focus mode: interruttore in Home, schermata del timer su qualunque pagina (vedi focus.js)
+import { mountFocusSwitch, resumeFocus } from './focus.js';
 
 const body = document.body;
 const page = location.pathname.split('/').pop() || 'index.html';
@@ -84,6 +86,7 @@ function buildHeader() {
   const actions = document.getElementById('zen-header-actions');
   if (actions) header.querySelector('.end').append(actions.content.cloneNode(true));
   body.prepend(header);
+  if (isHome) mountFocusSwitch(header.querySelector('.zen-header-side'));
 
   const onScroll = () => header.classList.toggle('scrolled', scrollY > 4);
   addEventListener('scroll', onScroll, { passive: true });
@@ -407,7 +410,7 @@ function buildRotateHint() {
  * Dopo il primo avvio chiede al service worker di scaricare in silenzio tutte le pagine e i file
  * che usano ("warm"), una volta per versione.
  */
-const WARM_VERSION = 'v9';
+const WARM_VERSION = 'v10';
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator) || location.hostname === 'localhost') return;
   navigator.serviceWorker.register('/sw.js').catch(() => { /* facoltativo */ });
@@ -432,7 +435,7 @@ function registerServiceWorker() {
     navigator.serviceWorker.ready.then(reg => setTimeout(() => {
       if (!navigator.onLine) return;
       const pages = SECTION_GROUPS.flatMap(g => g.items.map(s => '/' + s.href));
-      reg.active?.postMessage({ type: 'warm', urls: ['/index.html', '/login.html', '/manifest.json', '/calendario.html', '/diagnostica.html',
+      reg.active?.postMessage({ type: 'warm', urls: ['/index.html', '/login.html', '/manifest.json', '/calendario.html', '/diagnostica.html', '/foresta.html',
         '/assets/icons/icon-192.png', '/assets/icons/icon-512.png', '/assets/icons/icon-maskable-512.png', ...pages] });
     }, 5000));
   }
@@ -469,6 +472,7 @@ buildTabbar();
 buildSectionsSheet();
 buildProfileSheet();
 applyTheme();
+if (page !== 'login.html') resumeFocus();
 waitForUser().then(async user => {
   fillProfile(user);
   const p = await loadProfilo();

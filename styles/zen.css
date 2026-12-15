@@ -1179,3 +1179,41 @@ body.zen :is(.modal-overlay, .mo, .co, .vo, .po, .edit-overlay, .edit-item-overl
 .sl-addbar > button { padding: 0 12px; }
 .sl-viste { flex-wrap: wrap; justify-content: center; overflow: visible; margin: 0; padding: 0; gap: 6px; }
 .sl-viste > button { height: 32px; padding: 0 12px; }
+
+/* Focus mode (js/ui/focus.js) ─────────────────────────────────────────── */
+.focus-sw { display: inline-flex; align-items: center; gap: 6px; padding: 0 4px; min-height: var(--tap); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.focus-sw input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.focus-sw-track { position: relative; width: 34px; height: 20px; border-radius: 99px; background: var(--border); transition: background .2s; flex-shrink: 0; }
+.focus-sw-track span { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: var(--shadow-sm); transition: transform .2s var(--ease); }
+.focus-sw input:checked + .focus-sw-track { background: #3F7A4C; }
+.focus-sw input:checked + .focus-sw-track span { transform: translateX(14px); }
+.focus-sw input:focus-visible + .focus-sw-track { outline: 2px solid var(--primary); outline-offset: 2px; }
+.focus-sw-t { font-size: var(--fs-xs); font-weight: 600; color: var(--muted); letter-spacing: .02em; }
+.focus-pick-row { display: flex; align-items: center; gap: var(--space-4); }
+.focus-pick-row canvas { width: 120px; height: 120px; flex-shrink: 0; border-radius: var(--radius-md); background: linear-gradient(180deg, color-mix(in srgb, var(--geco-sky) 30%, var(--card)), var(--card)); }
+.focus-pick-min { font-size: var(--fs-lg); color: var(--muted); }
+.focus-pick-min b { font-size: 44px; font-weight: 600; color: var(--text); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.focus-pick-tree { font-size: var(--fs-xl); font-weight: 600; margin: 2px 0; }
+.focus-pick input[type=range] { width: 100%; accent-color: #3F7A4C; }
+.focus-pick-scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; text-align: center; font-size: var(--fs-xs); color: var(--muted); }
+.focus-pick-scale span { padding: 6px 2px; border-radius: var(--radius-sm); display: flex; flex-direction: column; }
+.focus-pick-scale small { font-size: 10.5px; opacity: .8; }
+.focus-pick-scale span.on { background: color-mix(in srgb, #3F7A4C 16%, transparent); color: var(--text); font-weight: 600; }
+.focus-ov { position: fixed; inset: 0; z-index: 1100; display: grid; place-items: center; padding: calc(var(--safe-top) + var(--space-5)) var(--space-5) calc(var(--safe-bottom) + var(--space-5));
+  background: radial-gradient(120% 70% at 50% 0%, #2F5A4A 0%, #16302B 55%, #0C1A18 100%); color: #EAF4EC; animation: focus-in .4s var(--ease); }
+@keyframes focus-in { from { opacity: 0; } to { opacity: 1; } }
+.focus-ov-in { width: min(100%, 360px); display: flex; flex-direction: column; align-items: center; gap: var(--space-4); text-align: center; }
+.focus-ov-k { font-size: var(--fs-sm); letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
+.focus-ov-ring { position: relative; width: 250px; height: 250px; }
+.focus-ov-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.focus-ov-ring circle { fill: none; stroke-width: 6; }
+.focus-ov-ring .bg { stroke: rgba(255,255,255,.1); }
+.focus-ov-ring .fg { stroke: #9ED38A; stroke-linecap: round; transition: stroke-dashoffset .5s linear; }
+.focus-ov-ring canvas { position: absolute; left: 25px; top: 20px; width: 200px; height: 200px; }
+.focus-ov-ring.done { border-radius: 50%; background: radial-gradient(circle at 50% 60%, rgba(158,211,138,.25), transparent 65%); }
+.focus-ov-time { font-size: 56px; font-weight: 300; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1; }
+.focus-ov-title { font-size: var(--fs-2xl); font-weight: 600; }
+.focus-ov-p { margin: 0; opacity: .75; font-size: var(--fs-md); }
+.focus-ov .btn { color: #EAF4EC; border-color: rgba(255,255,255,.22); background: rgba(255,255,255,.06); }
+.focus-ov .btn.primary { background: #EAF4EC; color: #16302B; border-color: #EAF4EC; }
+.focus-ov-stop { min-width: 160px; }
