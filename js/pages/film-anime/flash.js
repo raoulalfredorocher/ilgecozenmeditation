@@ -121,7 +121,7 @@ export function initFlash(ctx) {
     const titles = withInfo.map(it => it.title);
     const others = (it, list) => shuffle(list.filter(x => norm(x) !== norm(it.title)));
     // personaggi di tutti i titoli, per le risposte sbagliate
-    const charsOf = it => uniq((info.get(it)?.cast || []).map(c => c.c));
+    const charsOf = it => (it.type === 'Documentario' ? [] : uniq((info.get(it)?.cast || []).map(c => c.c)));   // nei documentari i "personaggi" sono persone vere: niente domande
 
     // Episodi: una stagione a caso per serie (due se ne ha molte)
     const eps = new Map();
@@ -150,7 +150,7 @@ export function initFlash(ctx) {
           why: `È “${e.n}”, stagione ${e.s}.` });
       }
       // Chi interpreta chi
-      const cast = d.cast;
+      const cast = it.type === 'Documentario' ? [] : d.cast;
       if (cast.length >= 4) {
         shuffle(cast).slice(0, 2).forEach(c => {
           const wrong = shuffle(uniq(cast.filter(x => x.c !== c.c).map(x => x.c))).slice(0, 3);
