@@ -114,3 +114,8 @@ textarea.song-in { width: 100%; font: 16px/1.5 ui-monospace, Menlo, monospace; m
 .ar-list { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-4); }
 .ar-row { display: flex; align-items: center; gap: 6px; } .ar-row .input { flex: 1; min-width: 0; } .ar-row small { color: var(--muted); font-size: .6875rem; white-space: nowrap; }
 .ar-row .danger-btn { white-space: nowrap; }
+.vr-act { align-items: flex-end; }
+.vr-flag { border: 1px solid var(--border); background: none; color: var(--text); border-radius: 999px; padding: 5px 10px; font: 600 .6875rem var(--font); white-space: nowrap; cursor: pointer; }
+.vr-flag[aria-pressed="true"] { color: var(--muted); }
+.vrow { flex-wrap: wrap; row-gap: 6px; }
+.vrow .vr-act { width: 100%; flex-direction: row; justify-content: flex-end; align-items: center; gap: 4px; }

@@ -326,14 +326,14 @@ const areaName = id => media.find(m => m._docId === id && m.kind === 'area')?.ti
 const byOrder = (a, b) => (a.n ?? 1e9) - (b.n ?? 1e9) || (a.createdAt || 0) - (b.createdAt || 0);
 const fmtDay = t => new Date(t).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
 
-/** Riga di un video: miniatura, titolo, argomento · durata (o data in cui l'hai visto), ✓ visto e ⋯ modifica. */
+/** Riga di un video: miniatura, titolo, argomento · durata (o data in cui l'hai visto), «Segna visto» e ⋯ modifica. */
 function vidRow(v) {
   const id = ytId(v.link);
   const meta = vidSeen !== 'todo' && v.seen ? [v.topic, v.seenAt && 'visto il ' + fmtDay(v.seenAt)] : [v.topic, v.duration];
   return `<div class="vrow${v.seen ? ' seen' : ''}">
     <a class="vr-main" href="${esc(safeUrl(v.link) || '#')}" target="_blank" rel="noopener"><span class="vr-th">${id ? `<img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy"/>` : '▶'}${v.duration ? `<em>${esc(v.duration)}</em>` : ''}</span>
       <span class="vr-tx"><span class="vr-t">${esc(v.title || 'Video')}</span>${meta.filter(Boolean).length ? `<span class="vr-m">${esc(meta.filter(Boolean).join(' · '))}</span>` : ''}</span></a>
-    <span class="vr-act"><button type="button" class="seenbtn" data-seen="${esc(v._docId)}" aria-pressed="${!!v.seen}" aria-label="${v.seen ? 'Rimetti tra quelli da vedere' : 'Segna come visto'}">✓</button>
+    <span class="vr-act"><button type="button" class="vr-flag" data-seen="${esc(v._docId)}" aria-pressed="${!!v.seen}">${v.seen ? 'Da rivedere' : 'Segna visto'}</button>
       <button type="button" class="vr-more" data-vedit="${esc(v._docId)}" aria-label="Modifica">⋯</button></span></div>`;
 }
 
@@ -348,7 +348,7 @@ function renderAscolta() {
   const perArea = id => vids.filter(v => inView(v) && v.area === id).length;
   let body;
   if (!areas.length && !vids.length) body = '<div class="emptyx">Crea la tua prima area (es. Allenamento, Podcast, Salute) e aggiungi i video da YouTube.</div>';
-  else if (!shown.length) body = `<div class="emptyx">${vidSeen === 'seen' ? 'Nello Storico non c\'è ancora niente: segna un video con ✓ quando l\'hai visto.' : 'Nessun video con questi filtri.'}</div>`;
+  else if (!shown.length) body = `<div class="emptyx">${vidSeen === 'seen' ? 'Nello Storico non c\'è ancora niente: tocca «Segna visto» su un video quando l\'hai visto.' : 'Nessun video con questi filtri.'}</div>`;
   else if (vidSeen === 'seen') body = `<div class="vlist">${shown.sort((a, b) => (b.seenAt || 0) - (a.seenAt || 0)).map(v => vidRow(v).replace('<span class="vr-m">', `<span class="vr-m"><b>${esc(areaName(v.area))}</b> · `)).join('')}</div>`;
   else {
     const groups = [...areas.map(a => [a._docId, a.title]), ['', 'Senza area']].filter(([id]) => !vidArea || id === vidArea)
