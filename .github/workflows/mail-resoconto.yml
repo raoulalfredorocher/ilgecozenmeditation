@@ -1,0 +1,37 @@
+# "Resoconto Settimanale": la domenica dalle 18:00 (ora di Roma) manda la mail con i numeri della settimana, una volta sola.
+# Gira ogni 15 minuti la domenica tra le 16 e le 21 UTC (copre ora solare e legale e i ritardi di GitHub); lo script decide.
+# Gratis (repository pubblico). Stesso utente dedicato del sync Zepp: secret ZEPP_SYNC_PASSWORD e FIREBASE_UID.
+# "Run workflow" con prova = sì manda subito una mail di prova (non segna la settimana come inviata).
+name: Mail Resoconto settimanale
+
+on:
+  schedule:
+    - cron: '8,23,38,53 16-21 * * 0'
+  workflow_dispatch:
+    inputs:
+      prova:
+        description: 'Manda subito una mail di prova'
+        type: boolean
+        default: false
+
+concurrency:
+  group: mail-resoconto
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  mail:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/mail_resoconto.py
+        env:
+          ZEPP_SYNC_PASSWORD: ${{ secrets.ZEPP_SYNC_PASSWORD }}
+          FIREBASE_UID: ${{ secrets.FIREBASE_UID }}
+          FORZA: ${{ inputs.prova && '1' || '' }}
