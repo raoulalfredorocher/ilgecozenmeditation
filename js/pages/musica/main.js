@@ -1,9 +1,9 @@
 /**
  * main.js — Musica: Brani (con accordi sopra le parole, trasposizione e capo), libreria Accordi
- * (chitarra · ukulele · piano), Ascolta (podcast con episodi, video, playlist) e Strumenti (metronomo, note di riferimento).
+ * (chitarra · ukulele · piano), Ascolta (video YouTube per aree con Storico; podcast e playlist in fondo) e Strumenti (metronomo, note di riferimento).
  *
  * Dati (compatibili): users/{uid}/musica_accordi  { title, author, link, // nuovi: key, capo, body, status, plays, last }
- *                     users/{uid}/musica_media    { title, link, category, duration, // nuovi: kind:'podcast'|'video'|'playlist', img, author, itunesId }
+ *                     users/{uid}/musica_media    { kind:'area', title, order } · { kind:'video', area, title, link, topic, duration, n, seen, seenAt } · podcast/playlist
  */
 import { escapeHtml as esc, safeUrl } from '../../core/dom.js';
 import { subscribeAccordi, addAccordoDoc, updateAccordoDoc, deleteAccordoDoc, subscribeMedia, addMediaDoc, updateMediaDoc, deleteMediaDoc } from '../../core/db.js';
@@ -11,7 +11,7 @@ import { waitForUser } from '../../core/auth-guard.js';
 import { icon } from '../../ui/icons.js';
 import { createSheet, toast } from '../../ui/dialog.js';
 import { armed, debounce } from '../comune.js';
-import { NOTES, TYPES, parseChord, isChord, transposeChord, notesOf, guitarShape, ukeShape, chordSvg, pianoSvg, rootIdx, noteName, diatonic } from './chords.js';
+import { NOTES, TYPES, parseChord, isChord, transposeChord, notesOf, guitarShape, ukeShape, chordSvg, pianoSvg, rootIdx, noteName } from './chords.js';
 import { REPERTORIO, searchUrl } from './repertorio.js';
 import { convertPasted } from './convert.js';
 import { findChords, chordsToBody, isQuotaError, hasGroq, setGroqKey } from './chords-ai.js';
@@ -28,7 +28,6 @@ const ytId = url => { const m = String(url || '').match(/(?:youtu\.be\/|v\/|embe
 
 let songs = [], media = [], tab = 'brani', q = '', fStatus = '';
 let groupBy = lsGet('zen_mu_group', 'none');          // none | artista | genere
-let vidSeen = 'todo';                                   // todo | seen | all (video da vedere / visti)
 let instr = lsGet('zen_mu_instr', 'chitarra');
 const setInstr = v => { instr = v; lsSet('zen_mu_instr', v); };
 
@@ -296,93 +295,200 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 
 // ═══ ACCORDI ════════════════════════════════════════════════════════════
 let aRoot = lsGet('zen_mu_root', 0), aType = lsGet('zen_mu_type', '');
-/** Libreria accordi: radice, tipo, diagramma e accordi della tonalità (maggiore e minore naturale). */
+/** Libreria accordi: radice, tipo e diagramma del solo accordo scelto. */
 function renderAccordi() {
-  const c = { root: aRoot, type: aType, bass: null };
   const sym = noteName(aRoot, false) + aType;
-  const maj = diatonic(aRoot, false, false), min = diatonic(aRoot, true, false);
   $('p-accordi').innerHTML = `
     <div class="segmented" role="group" aria-label="Strumento">${INSTR.map(([k, l]) => `<button type="button" data-ai="${k}" aria-pressed="${instr === k}">${l}</button>`).join('')}</div>
     <div class="notes12">${NOTES.map((n, i) => `<button type="button" data-ar="${i}" aria-pressed="${aRoot === i}">${n}</button>`).join('')}</div>
     <div class="gchips">${Object.entries(TYPES).map(([k, t]) => `<button type="button" class="gchip" data-at="${k}" aria-pressed="${aType === k}">${t.label}</button>`).join('')}</div>
-    ${instrDiag(sym)}
-    <div class="d-sec" style="margin:0">Accordi della tonalità di ${noteName(aRoot)}</div>
-    <div class="s" style="margin-top:-6px">Maggiore</div><div class="tiles">${maj.map(x => `<button type="button" class="tile" data-asym="${esc(x.sym)}"><span>${esc(x.sym)}</span><small>${x.grado}</small></button>`).join('')}</div>
-    <div class="s">Minore (naturale)</div><div class="tiles">${min.map(x => `<button type="button" class="tile" data-asym="${esc(x.sym)}"><span>${esc(x.sym)}</span><small>${x.grado}</small></button>`).join('')}</div>`;
+    ${instrDiag(sym)}`;
 }
 $('p-accordi').addEventListener('click', e => {
   const t = e.target;
   const ai = t.closest('[data-ai]'); if (ai) { setInstr(ai.dataset.ai); return renderAccordi(); }
   const ar = t.closest('[data-ar]'); if (ar) { aRoot = +ar.dataset.ar; lsSet('zen_mu_root', aRoot); return renderAccordi(); }
   const at = t.closest('[data-at]'); if (at) { aType = at.dataset.at; lsSet('zen_mu_type', aType); return renderAccordi(); }
-  const as = t.closest('[data-asym]'); if (as) { const c = parseChord(as.dataset.asym); if (c) { aRoot = c.root; aType = c.type; lsSet('zen_mu_root', aRoot); lsSet('zen_mu_type', aType); renderAccordi(); scrollTo({ top: 0, behavior: 'smooth' }); } }
 });
 
 // ═══ ASCOLTA ════════════════════════════════════════════════════════════
+// Libreria di video YouTube divisa per aree (come la pagina Studio di Notion).
+//   area  → musica_media { kind:'area', title, order }
+//   video → musica_media { kind:'video', area:<id dell'area>, title, link, topic, duration, n, seen, seenAt }
+// Il video si apre su YouTube; "visto" si segna a mano e il video passa nello Storico.
 const DEFAULT_PL = [{ title: 'Playlist Rock', sub: 'Summer Rock 26', id: '450jCqgY0RmUDztCyO1EwZ' }, { title: 'Playlist Natale', sub: 'Spotify', id: '6MnZOtcOrMg5jgwL54lInX' }];
-/** Tipo di un elemento di musica_media; i dati vecchi senza `kind` diventano video se il link è YouTube. */
 const kindOf = m => m.kind || (ytId(m.link) ? 'video' : 'link');
-let vidArea = '', vidSub = '', vidQ = '', vidLimit = 24;
-/** Categoria "Area › Sottocategoria" → [area, sotto]. */
-const catParts = v => { const c = (v.category || 'Generale').trim(); const i = c.indexOf(' › '); return i < 0 ? [c, ''] : [c.slice(0, i), c.slice(i + 3)]; };
-/** Podcast, video (filtri visti/area/ricerca, 24 alla volta) e playlist. */
-function renderAscolta() {
-  const pods = media.filter(m => kindOf(m) === 'podcast'), vids = media.filter(m => ['video', 'link'].includes(kindOf(m))), pls = media.filter(m => kindOf(m) === 'playlist');
-  const areas = {}; vids.forEach(v => { const [a] = catParts(v); areas[a] = (areas[a] || 0) + 1; });
-  const subs = {}; vids.filter(v => catParts(v)[0] === vidArea).forEach(v => { const [, sc] = catParts(v); if (sc) subs[sc] = (subs[sc] || 0) + 1; });
-  const ql = vidQ.toLowerCase();
-  const nSeen = vids.filter(v => v.seen).length;
-  const shown = vids.filter(v => (vidSeen === 'all' || (vidSeen === 'seen' ? v.seen : !v.seen)) && (!vidArea || catParts(v)[0] === vidArea) && (!vidSub || catParts(v)[1] === vidSub) && (!ql || `${v.title} ${v.author || ''}`.toLowerCase().includes(ql)));
-  const page = shown.slice(0, vidLimit);
-  $('p-ascolta').innerHTML = `
-    <section class="gz head c3"><div><span class="big">${pods.length}</span><span class="lbl">podcast</span></div><button type="button" class="pbtn soft sm" id="mu-addpod">${icon('plus', 'sm')} Podcast</button></section>
-    ${pods.length ? `<div class="pgrid">${pods.map(p => `<button type="button" class="pod" data-pod="${esc(p._docId)}"><span class="art">${p.img && safeUrl(p.img) ? `<img src="${esc(safeUrl(p.img))}" alt="" loading="lazy"/>` : `<b>${esc((p.title || '?')[0])}</b>`}</span><span class="nm">${esc(p.title)}</span></button>`).join('')}</div>`
-      : '<div class="emptyx">Aggiungi i tuoi podcast: cerco io copertina ed episodi.</div>'}
-    <section class="gz head c2"><div><span class="big">${vids.length}</span><span class="lbl">video</span></div><button type="button" class="pbtn soft sm" id="mu-addvid">${icon('plus', 'sm')} Video</button></section>
-    <div class="gchips">${[['todo', 'Da vedere', vids.length - nSeen], ['seen', 'Visti', nSeen], ['all', 'Tutti', vids.length]].map(([k, l, n]) => `<button type="button" class="gchip" data-vseen="${k}" aria-pressed="${vidSeen === k}">${l} <small>${n}</small></button>`).join('')}</div>
-    <div class="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" id="mu-vq" value="${esc(vidQ)}" placeholder="Cerca tra i video" autocomplete="off" aria-label="Cerca tra i video"/></div>
-    ${Object.keys(areas).length > 1 ? `<div class="gchips"><button type="button" class="gchip" data-va="" aria-pressed="${!vidArea}">Tutti</button>${Object.entries(areas).sort((a, b) => a[0].localeCompare(b[0], 'it')).map(([a, n]) => `<button type="button" class="gchip" data-va="${esc(a)}" aria-pressed="${vidArea === a}">${esc(a)} <small>${n}</small></button>`).join('')}</div>` : ''}
-    ${Object.keys(subs).length ? `<div class="gchips"><button type="button" class="gchip" data-vs2="" aria-pressed="${!vidSub}">Tutte</button>${Object.entries(subs).sort((a, b) => a[0].localeCompare(b[0], 'it')).map(([a, n]) => `<button type="button" class="gchip" data-vs2="${esc(a)}" aria-pressed="${vidSub === a}">${esc(a)} <small>${n}</small></button>`).join('')}</div>` : ''}
-    ${page.length ? `<div class="vgrid">${page.map(v => { const id = ytId(v.link); return `<div class="vidw${v.seen ? ' seen' : ''}"><a class="vid" href="${esc(safeUrl(v.link) || '#')}" target="_blank" rel="noopener" data-vedit="${esc(v._docId)}" data-open="${esc(v._docId)}"><span class="th">${id ? `<img src="https://img.youtube.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy"/>` : '▶'}</span><span class="nm">${esc(v.title)}</span>${v.author || v.duration ? `<span class="who">${esc([v.author, v.duration].filter(Boolean).join(' · '))}</span>` : ''}</a>
-      <button type="button" class="seenbtn" data-seen="${esc(v._docId)}" aria-pressed="${!!v.seen}" aria-label="${v.seen ? 'Rimetti tra quelli da vedere' : 'Segna come visto'}">✓</button></div>`; }).join('')}</div>${shown.length > page.length ? `<button type="button" class="pbtn soft block" id="mu-more">Mostra altri (${shown.length - page.length})</button>` : ''}` : '<div class="emptyx">Nessun video con questi filtri.</div>'}
-    <div class="d-sec" style="margin:0">Playlist</div>
-    <div class="rows">${[...DEFAULT_PL.map(p => ({ ...p, link: `https://open.spotify.com/playlist/${p.id}`, def: true })), ...pls.map(p => ({ title: p.title, sub: p.category || 'Playlist', link: p.link, _docId: p._docId }))].map((p, i) => `
-      <a class="gz rw ${tint(i + 1)}" href="${esc(safeUrl(p.link) || '#')}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="th"><b>♪</b></span><span class="grow"><span class="nm">${esc(p.title)}</span><span class="gmt">${esc(p.sub || '')}</span></span><span class="gpill">Apri</span></a>`).join('')}</div>
-    <button type="button" class="pbtn soft block" id="mu-addpl">${icon('plus', 'sm')} Aggiungi una playlist</button>`;
+let vidArea = lsGet('zen_mu_area', ''), vidQ = '';
+let vidSeen = 'todo';                                   // todo | seen (Storico) | all
+const areasOf = () => media.filter(m => m.kind === 'area').sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || String(a.title).localeCompare(String(b.title), 'it'));
+const videosOf = () => media.filter(m => m.kind === 'video');
+const areaName = id => media.find(m => m._docId === id && m.kind === 'area')?.title || 'Senza area';
+const byOrder = (a, b) => (a.n ?? 1e9) - (b.n ?? 1e9) || (a.createdAt || 0) - (b.createdAt || 0);
+const fmtDay = t => new Date(t).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** Riga di un video: miniatura, titolo, argomento · durata (o data in cui l'hai visto), ✓ visto e ⋯ modifica. */
+function vidRow(v) {
+  const id = ytId(v.link);
+  const meta = vidSeen !== 'todo' && v.seen ? [v.topic, v.seenAt && 'visto il ' + fmtDay(v.seenAt)] : [v.topic, v.duration];
+  return `<div class="vrow${v.seen ? ' seen' : ''}">
+    <a class="vr-main" href="${esc(safeUrl(v.link) || '#')}" target="_blank" rel="noopener"><span class="vr-th">${id ? `<img src="https://i.ytimg.com/vi/${id}/mqdefault.jpg" alt="" loading="lazy"/>` : '▶'}${v.duration ? `<em>${esc(v.duration)}</em>` : ''}</span>
+      <span class="vr-tx"><span class="vr-t">${esc(v.title || 'Video')}</span>${meta.filter(Boolean).length ? `<span class="vr-m">${esc(meta.filter(Boolean).join(' · '))}</span>` : ''}</span></a>
+    <span class="vr-act"><button type="button" class="seenbtn" data-seen="${esc(v._docId)}" aria-pressed="${!!v.seen}" aria-label="${v.seen ? 'Rimetti tra quelli da vedere' : 'Segna come visto'}">✓</button>
+      <button type="button" class="vr-more" data-vedit="${esc(v._docId)}" aria-label="Modifica">⋯</button></span></div>`;
 }
-document.addEventListener('input', e => { if (e.target.id === 'mu-vq') { vidQ = e.target.value.trim(); vidLimit = 24; renderAscolta(); const i = $('mu-vq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); } });
+
+/** Ascolta: filtri (da vedere / storico / tutti, area), video divisi per area; sotto podcast e playlist. */
+function renderAscolta() {
+  const areas = areasOf(), vids = videosOf();
+  if (vidArea && !areas.some(a => a._docId === vidArea)) vidArea = '';
+  const ql = vidQ.toLowerCase();
+  const inView = v => vidSeen === 'all' || (vidSeen === 'seen' ? !!v.seen : !v.seen);
+  const nTodo = vids.filter(v => !v.seen).length, nSeen = vids.length - nTodo;
+  const shown = vids.filter(v => inView(v) && (!vidArea || v.area === vidArea) && (!ql || `${v.title} ${v.topic || ''}`.toLowerCase().includes(ql)));
+  const perArea = id => vids.filter(v => inView(v) && v.area === id).length;
+  let body;
+  if (!areas.length && !vids.length) body = '<div class="emptyx">Crea la tua prima area (es. Allenamento, Podcast, Salute) e aggiungi i video da YouTube.</div>';
+  else if (!shown.length) body = `<div class="emptyx">${vidSeen === 'seen' ? 'Nello Storico non c\'è ancora niente: segna un video con ✓ quando l\'hai visto.' : 'Nessun video con questi filtri.'}</div>`;
+  else if (vidSeen === 'seen') body = `<div class="vlist">${shown.sort((a, b) => (b.seenAt || 0) - (a.seenAt || 0)).map(v => vidRow(v).replace('<span class="vr-m">', `<span class="vr-m"><b>${esc(areaName(v.area))}</b> · `)).join('')}</div>`;
+  else {
+    const groups = [...areas.map(a => [a._docId, a.title]), ['', 'Senza area']].filter(([id]) => !vidArea || id === vidArea)
+      .map(([id, t]) => [t, shown.filter(v => (v.area || '') === id || (!id && !areas.some(a => a._docId === v.area))).sort(byOrder)]).filter(([, l]) => l.length);
+    body = groups.map(([t, l]) => `<div class="va-sec"><span>${esc(t)}</span><small>${l.length}</small></div><div class="vlist">${l.map(vidRow).join('')}</div>`).join('');
+  }
+  const pods = media.filter(m => kindOf(m) === 'podcast'), pls = media.filter(m => kindOf(m) === 'playlist');
+  $('p-ascolta').innerHTML = `
+    <section class="gz head c2"><div><span class="big">${nTodo}</span><span class="lbl">video da vedere · ${areas.length} aree</span></div>
+      <span style="display:flex;gap:6px"><button type="button" class="pbtn soft sm" id="mu-areas">Aree</button><button type="button" class="pbtn sm" id="mu-addvid">${icon('plus', 'sm')} Video</button></span></section>
+    <div class="segmented va-seen" role="group" aria-label="Vista">${[['todo', 'Da vedere', nTodo], ['seen', 'Storico', nSeen], ['all', 'Tutti', vids.length]].map(([k, l, n]) => `<button type="button" data-vseen="${k}" aria-pressed="${vidSeen === k}">${l} <small>${n}</small></button>`).join('')}</div>
+    ${areas.length ? `<div class="gchips va-areas"><button type="button" class="gchip" data-va="" aria-pressed="${!vidArea}">Tutte</button>${areas.map(a => `<button type="button" class="gchip" data-va="${esc(a._docId)}" aria-pressed="${vidArea === a._docId}">${esc(a.title)} <small>${perArea(a._docId)}</small></button>`).join('')}</div>` : ''}
+    ${vids.length > 8 ? `<div class="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input class="input" type="search" id="mu-vq" value="${esc(vidQ)}" placeholder="Cerca tra i video" autocomplete="off" aria-label="Cerca tra i video"/></div>` : ''}
+    ${body}
+    <details class="va-more"><summary>Podcast e playlist <small>${pods.length + pls.length + DEFAULT_PL.length}</small></summary>
+      ${pods.length ? `<div class="pgrid">${pods.map(p => `<button type="button" class="pod" data-pod="${esc(p._docId)}"><span class="art">${p.img && safeUrl(p.img) ? `<img src="${esc(safeUrl(p.img))}" alt="" loading="lazy"/>` : `<b>${esc((p.title || '?')[0])}</b>`}</span><span class="nm">${esc(p.title)}</span></button>`).join('')}</div>` : ''}
+      <div class="rows" style="margin-top:var(--space-3)">${[...DEFAULT_PL.map(p => ({ ...p, link: `https://open.spotify.com/playlist/${p.id}` })), ...pls.map(p => ({ title: p.title, sub: p.category || 'Playlist', link: p.link }))].map((p, i) => `
+        <a class="gz rw ${tint(i + 1)}" href="${esc(safeUrl(p.link) || '#')}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="th"><b>♪</b></span><span class="grow"><span class="nm">${esc(p.title)}</span><span class="gmt">${esc(p.sub || '')}</span></span><span class="gpill">Apri</span></a>`).join('')}</div>
+      <div style="display:flex;gap:var(--space-2);margin-top:var(--space-3)"><button type="button" class="pbtn soft sm" id="mu-addpod">${icon('plus', 'sm')} Podcast</button><button type="button" class="pbtn soft sm" id="mu-addpl">${icon('plus', 'sm')} Playlist</button></div></details>`;
+}
+document.addEventListener('input', e => { if (e.target.id === 'mu-vq') { vidQ = e.target.value.trim(); renderAscolta(); const i = $('mu-vq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } });
 $('p-ascolta').addEventListener('click', e => {
   const t = e.target;
-  const va = t.closest('[data-va]'); if (va) { vidArea = va.dataset.va; vidSub = ''; vidLimit = 24; return renderAscolta(); }
-  const vs2 = t.closest('[data-vs2]'); if (vs2) { vidSub = vs2.dataset.vs2; vidLimit = 24; return renderAscolta(); }
-  if (t.closest('#mu-more')) { vidLimit += 24; return renderAscolta(); }
-  const vsn = t.closest('[data-vseen]'); if (vsn) { vidSeen = vsn.dataset.vseen; vidLimit = 24; return renderAscolta(); }
-  const sb = t.closest('[data-seen]'); if (sb) { const m = media.find(x => x._docId === sb.dataset.seen); if (m) updateMediaDoc(m._docId, { seen: !m.seen, seenAt: m.seen ? null : Date.now() }); return; }
-  const op = t.closest('[data-open]'); if (op) { const m = media.find(x => x._docId === op.dataset.open); if (m && !m.seen) pendingSeen = m._docId; }
+  const va = t.closest('[data-va]'); if (va) { vidArea = va.dataset.va; lsSet('zen_mu_area', vidArea); return renderAscolta(); }
+  const vsn = t.closest('[data-vseen]'); if (vsn) { vidSeen = vsn.dataset.vseen; return renderAscolta(); }
+  const sb = t.closest('[data-seen]'); if (sb) { const m = media.find(x => x._docId === sb.dataset.seen); if (m) { updateMediaDoc(m._docId, { seen: !m.seen, seenAt: m.seen ? null : Date.now() }); toast(m.seen ? 'Rimesso tra quelli da vedere' : 'Spostato nello Storico'); } return; }
+  const ve = t.closest('[data-vedit]'); if (ve) return openVideo(ve.dataset.vedit);
   const pod = t.closest('[data-pod]'); if (pod) return openPod(pod.dataset.pod);
+  if (t.closest('#mu-areas')) return openAreas();
+  if (t.closest('#mu-addvid')) return openVideo(null);
   if (t.closest('#mu-addpod')) return openAddPod();
-  if (t.closest('#mu-addvid')) return openAddLink('video');
-  if (t.closest('#mu-addpl')) return openAddLink('playlist');
+  if (t.closest('#mu-addpl')) return openPlaylist();
 });
-$('p-ascolta').addEventListener('contextmenu', e => { const v = e.target.closest('[data-vedit]'); if (v) { e.preventDefault(); openEditLink(v.dataset.vedit); } });
-// Aperto un video e tornati nell'app: chiede se l'hai visto, per spostarlo tra i visti
-let pendingSeen = null;
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden || !pendingSeen) return;
-  const m = media.find(x => x._docId === pendingSeen); pendingSeen = null;
-  if (!m || m.seen) return;
-  const bar = document.createElement('div');
-  bar.className = 'seen-ask';
-  bar.innerHTML = `<span>Hai visto «${esc((m.title || '').slice(0, 40))}»?</span><button type="button" data-y>Sì, visto</button><button type="button" data-n aria-label="No">✕</button>`;
-  document.body.append(bar);
-  const end = () => bar.remove();
-  bar.querySelector('[data-y]').addEventListener('click', () => { updateMediaDoc(m._docId, { seen: true, seenAt: Date.now() }); toast('Spostato tra i visti'); end(); });
-  bar.querySelector('[data-n]').addEventListener('click', end);
-  setTimeout(end, 12000);
+
+// ─ aree: aggiungi, rinomina, sposta, elimina
+const areasSheet = createSheet({ title: 'Aree', body: '' });
+function openAreas() { drawAreas(); areasSheet.open(); }
+function drawAreas() {
+  const areas = areasOf(), vids = videosOf();
+  areasSheet.setBody(`<form id="ar-new" style="display:flex;gap:var(--space-2)"><input class="input" id="ar-name" placeholder="Nuova area (es. Salute)" autocomplete="off" style="flex:1"/><button class="pbtn sm" type="submit">Aggiungi</button></form>
+    <div class="ar-list">${areas.map((a, i) => `<div class="ar-row" data-arid="${esc(a._docId)}">
+      <input class="input" value="${esc(a.title)}" data-arname aria-label="Nome dell'area"/>
+      <small>${vids.filter(v => v.area === a._docId).length} video</small>
+      <button type="button" class="mini" data-arup ${i ? '' : 'disabled'} aria-label="Sposta su">↑</button><span data-ardel></span></div>`).join('') || '<p class="serif-i">Nessuna area.</p>'}</div>
+    <p class="s" style="line-height:1.5;margin-top:var(--space-3)">Il nome si salva quando esci dal campo. Eliminando un'area elimini anche i suoi video.</p>`);
+  areasSheet.$$('[data-ardel]').forEach(box => {
+    const id = box.closest('[data-arid]').dataset.arid, n = vids.filter(v => v.area === id).length;
+    box.append(armed(n ? `Elimina (${n})` : 'Elimina', async () => { for (const v of vids.filter(x => x.area === id)) await deleteMediaDoc(v._docId); await deleteMediaDoc(id); toast('Area eliminata'); }));
+  });
+}
+areasSheet.el.addEventListener('submit', async e => {
+  e.preventDefault(); const n = areasSheet.$('#ar-name').value.trim(); if (!n) return;
+  if (areasOf().some(a => a.title.toLowerCase() === n.toLowerCase())) return toast('Quest\'area c\'è già');
+  await addMediaDoc({ kind: 'area', title: n, order: areasOf().length }); toast(`${n} aggiunta`);
 });
-let pressT = 0;
-$('p-ascolta').addEventListener('touchstart', e => { const v = e.target.closest('[data-vedit]'); if (v) pressT = setTimeout(() => openEditLink(v.dataset.vedit), 650); }, { passive: true });
-['touchend', 'touchmove', 'touchcancel'].forEach(ev => $('p-ascolta').addEventListener(ev, () => clearTimeout(pressT), { passive: true }));
+areasSheet.el.addEventListener('change', e => {
+  const inp = e.target.closest('[data-arname]'); if (!inp) return;
+  const v = inp.value.trim(), id = inp.closest('[data-arid]').dataset.arid;
+  if (v) updateMediaDoc(id, { title: v }).then(() => toast('Nome salvato'));
+});
+areasSheet.el.addEventListener('click', async e => {
+  const up = e.target.closest('[data-arup]'); if (!up) return;
+  const list = areasOf(), i = list.findIndex(a => a._docId === up.closest('[data-arid]').dataset.arid); if (i < 1) return;
+  [list[i - 1], list[i]] = [list[i], list[i - 1]];
+  await Promise.all(list.map((a, k) => a.order === k ? null : updateMediaDoc(a._docId, { order: k })));
+});
+
+// ─ video: aggiungi (uno o più link) o modifica
+const vSheet = createSheet({ body: '' });
+let vEditId = null;
+/** Titolo del video da YouTube (oEmbed, gratuito e senza chiave); null se non risponde. */
+async function ytTitle(url) {
+  for (const u of [`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`, `https://noembed.com/embed?url=${encodeURIComponent(url)}`]) {
+    try { const r = await fetch(u); if (r.ok) { const j = await r.json(); if (j.title) return j.title; } } catch { /* prova il prossimo */ }
+  }
+  return null;
+}
+const cleanLink = l => { const id = ytId(l); return id ? `https://www.youtube.com/watch?v=${id}` : (/^https?:\/\//.test(l) ? l : 'https://' + l); };
+function openVideo(id) {
+  vEditId = id; const v = id ? media.find(x => x._docId === id) : { area: vidArea };
+  const areas = areasOf();
+  vSheet.setTitle(id ? 'Modifica video' : 'Aggiungi video');
+  vSheet.setBody(`<form id="v-form" novalidate style="display:flex;flex-direction:column;gap:var(--space-4)">
+    <div class="field"><label class="field-lbl" for="v-area">Area</label><select id="v-area">${areas.map(a => `<option value="${esc(a._docId)}"${v.area === a._docId ? ' selected' : ''}>${esc(a.title)}</option>`).join('')}<option value="__new">+ Nuova area…</option></select>
+      <input class="input" id="v-newarea" placeholder="Nome della nuova area" autocomplete="off" style="margin-top:6px;${areas.length ? 'display:none' : ''}"/></div>
+    <div class="field"><label class="field-lbl" for="v-link">${id ? 'Link YouTube' : 'Link YouTube (uno per riga per aggiungerne più di uno)'}</label>
+      ${id ? `<input class="input" id="v-link" type="url" value="${esc(v.link || '')}" autocomplete="off"/>` : '<textarea class="input" id="v-link" rows="3" placeholder="https://www.youtube.com/watch?v=…" autocapitalize="off" spellcheck="false" style="min-height:84px"></textarea>'}</div>
+    <div class="field" id="v-title-f"><label class="field-lbl" for="v-title">Titolo <small>(se lo lasci vuoto lo prendo da YouTube)</small></label><input class="input" id="v-title" value="${esc(v.title || '')}" autocomplete="off"/></div>
+    <div class="fgrid"><div class="field"><label class="field-lbl" for="v-topic">Argomento</label><input class="input" id="v-topic" value="${esc(v.topic || '')}" placeholder="es. Vitamina B12" autocomplete="off"/></div>
+      <div class="field"><label class="field-lbl" for="v-dur">Durata</label><input class="input" id="v-dur" value="${esc(v.duration || '')}" placeholder="es. 18 min" autocomplete="off"/></div></div>
+    ${id ? `<label class="s" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="v-seen" ${v.seen ? 'checked' : ''}/> Visto (nello Storico)</label>` : ''}
+    <button class="pbtn block" type="submit" id="v-save">Salva</button><div id="v-del"></div></form>`);
+  if (id) vSheet.$('#v-del').append(armed('Elimina video', async () => { vSheet.close(); await deleteMediaDoc(id); toast('Eliminato'); }));
+  vSheet.open();
+}
+vSheet.el.addEventListener('change', e => { if (e.target.id === 'v-area') vSheet.$('#v-newarea').style.display = e.target.value === '__new' ? '' : 'none'; });
+vSheet.el.addEventListener('input', e => { if (e.target.id === 'v-link' && !vEditId) vSheet.$('#v-title-f').style.display = e.target.value.trim().split(/\s+/).filter(Boolean).length > 1 ? 'none' : ''; });
+vSheet.el.addEventListener('submit', async e => {
+  e.preventDefault();
+  const val = id => vSheet.$('#' + id)?.value.trim() || '';
+  const links = val('v-link').split(/\s+/).filter(Boolean);
+  if (!links.length) return toast('Incolla il link del video');
+  let area = val('v-area');
+  if (area === '__new' || !area) {
+    const n = val('v-newarea'); if (!n) return toast('Scrivi il nome della nuova area');
+    area = areasOf().find(a => a.title.toLowerCase() === n.toLowerCase())?._docId || await addMediaDoc({ kind: 'area', title: n, order: areasOf().length });
+  }
+  const btn = vSheet.$('#v-save'); btn.disabled = true; btn.textContent = 'Salvo…';
+  const topic = val('v-topic'), duration = val('v-dur');
+  try {
+    if (vEditId) {
+      const old = media.find(x => x._docId === vEditId) || {}, seen = vSheet.$('#v-seen').checked;
+      await updateMediaDoc(vEditId, { kind: 'video', area, link: cleanLink(links[0]), title: val('v-title') || old.title || await ytTitle(links[0]) || 'Video', topic, duration, seen, seenAt: seen ? (old.seenAt || Date.now()) : null });
+    } else {
+      const have = new Set(videosOf().map(v => ytId(v.link)).filter(Boolean));
+      const n0 = Math.max(0, ...videosOf().filter(v => v.area === area).map(v => v.n || 0)) + 1;
+      let k = 0, dup = 0;
+      for (const l of links) {
+        if (ytId(l) && have.has(ytId(l))) { dup++; continue; }
+        const title = (links.length === 1 && val('v-title')) || await ytTitle(l) || 'Video';
+        await addMediaDoc({ kind: 'video', area, link: cleanLink(l), title, topic, duration: links.length === 1 ? duration : '', n: n0 + k++, seen: false });
+      }
+      toast(`${k} video aggiunt${k === 1 ? 'o' : 'i'}${dup ? ` · ${dup} c'erano già` : ''}`);
+    }
+    vSheet.close();
+  } catch (err) { console.error(err); toast('Errore nel salvataggio. Riprova.'); btn.disabled = false; btn.textContent = 'Salva'; }
+});
+
+// ─ playlist
+const plSheet = createSheet({ title: 'Nuova playlist', body: `<form id="pl-form" novalidate style="display:flex;flex-direction:column;gap:var(--space-4)">
+  <div class="field"><label class="field-lbl" for="pl-title">Titolo</label><input class="input" id="pl-title" autocomplete="off"/></div>
+  <div class="field"><label class="field-lbl" for="pl-link">Link (Spotify, Apple Music, YouTube…)</label><input class="input" id="pl-link" type="url" placeholder="https://" autocomplete="off"/></div>
+  <button class="pbtn block" type="submit">Salva</button></form>` });
+function openPlaylist() { plSheet.$('#pl-title').value = ''; plSheet.$('#pl-link').value = ''; plSheet.open(); }
+plSheet.el.addEventListener('submit', async e => {
+  e.preventDefault(); const title = plSheet.$('#pl-title').value.trim(); let l = plSheet.$('#pl-link').value.trim();
+  if (!title || !l) return toast('Servono titolo e link');
+  if (!/^https?:\/\//.test(l)) l = 'https://' + l;
+  plSheet.close(); await addMediaDoc({ kind: 'playlist', title, link: l, category: 'Playlist' }); toast('Salvata');
+});
 
 // ─ aggiungi un podcast (ricerca su Apple Podcasts: gratuita, senza registrazioni)
 const addPod = createSheet({ title: 'Aggiungi un podcast', body: '' });
@@ -409,33 +515,6 @@ addPod.el.addEventListener('click', async e => {
   const p = podHits[+b.dataset.ph]; b.disabled = true; b.style.opacity = .5;
   await addMediaDoc({ kind: 'podcast', title: p.collectionName, author: p.artistName || '', img: p.artworkUrl600 || p.artworkUrl100 || '', itunesId: String(p.collectionId), feedUrl: p.feedUrl || '', link: p.collectionViewUrl || '', category: 'Podcast' });
   toast(`${p.collectionName} aggiunto`);
-});
-
-// ─ aggiungi / modifica video e playlist
-const link = createSheet({ body: '' });
-let lId = null, lKind = 'video';
-function openAddLink(kind) { openLink(null, kind); }
-function openEditLink(id) { const m = media.find(x => x._docId === id); if (m) openLink(id, kindOf(m)); }
-/** Modulo per video o playlist, nuovo (id = null) o esistente. */
-function openLink(id, kind) {
-  lId = id; lKind = kind === 'playlist' ? 'playlist' : 'video'; const m = id ? media.find(x => x._docId === id) : {};
-  link.setTitle(id ? 'Modifica' : lKind === 'playlist' ? 'Nuova playlist' : 'Nuovo video');
-  link.setBody(`<form class="stack" id="l-form" novalidate style="display:flex;flex-direction:column;gap:var(--space-4)">
-    <div class="field"><label class="field-lbl" for="l-title">Titolo</label><input class="input" id="l-title" value="${esc(m.title || '')}" autocomplete="off"/></div>
-    <div class="field"><label class="field-lbl" for="l-link">${lKind === 'playlist' ? 'Link della playlist (Spotify, Apple Music, YouTube…)' : 'Link YouTube'}</label><input class="input" id="l-link" type="url" value="${esc(m.link || '')}" placeholder="https://" autocomplete="off"/></div>
-    ${lKind === 'video' ? `<div class="field"><label class="field-lbl" for="l-cat">Categoria</label><input class="input" id="l-cat" value="${esc(m.category || '')}" list="l-cats" placeholder="es. Musica, Zen, Documentari" autocomplete="off"/><datalist id="l-cats">${[...new Set(media.map(x => x.category).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>` : ''}
-    <button class="pbtn block" type="submit">Salva</button><div id="l-del"></div></form>`);
-  if (id) link.$('#l-del').append(armed('Elimina', async () => { link.close(); await deleteMediaDoc(id); toast('Eliminato'); }));
-  link.open();
-}
-link.el.addEventListener('submit', async e => {
-  e.preventDefault();
-  let l = link.$('#l-link').value.trim(), title = link.$('#l-title').value.trim();
-  if (!title || !l) return toast('Servono titolo e link');
-  if (!/^https?:\/\//.test(l)) l = 'https://' + l;
-  const data = { title, link: l, kind: lKind, category: lKind === 'playlist' ? 'Playlist' : (link.$('#l-cat')?.value.trim() || 'Generale') };
-  link.close();
-  try { lId ? await updateMediaDoc(lId, data) : await addMediaDoc(data); toast('Salvato'); } catch (err) { console.error(err); toast('Errore nel salvataggio. Riprova.'); }
 });
 
 // ─ podcast: episodi e lettore
@@ -571,7 +650,7 @@ $('p-strumenti').addEventListener('click', e => {
 $('p-strumenti').addEventListener('input', e => { if (e.target.id === 'mt-range') { M.bpm = +e.target.value; lsSet('zen_mu_bpm', M.bpm); $('mt-bpm').textContent = M.bpm; } });
 
 // ═══ Azioni e avvio ═════════════════════════════════════════════════════
-$('mu-add').addEventListener('click', () => { if (tab === 'ascolta') return openAddPod(); openEdit(null); });
+$('mu-add').addEventListener('click', () => { if (tab === 'ascolta') return openVideo(null); openEdit(null); });
 document.addEventListener('click', e => {
   const t = e.target;
   const fs = t.closest('[data-fs]'); if (fs) { fStatus = fs.dataset.fs; return renderBrani(); }
@@ -581,5 +660,5 @@ document.addEventListener('click', e => {
 render();
 waitForUser().then(() => {
   subscribeAccordi(list => { songs = list; if (tab === 'brani') renderBrani(); if (rep.isOpen()) drawRep(); if (view.isOpen() && songs.some(s => s._docId === vId)) drawSong(); });
-  subscribeMedia(list => { media = list; if (tab === 'ascolta') renderAscolta(); if (pod.isOpen()) drawPod(false); });
+  subscribeMedia(list => { media = list; if (tab === 'ascolta') renderAscolta(); if (areasSheet.isOpen()) drawAreas(); if (pod.isOpen()) drawPod(false); });
 });

@@ -45,7 +45,7 @@ body.nt .emptyx { font-size: var(--fs-sm); }
 /* ── Schede piatte: via sfumature, barre colorate laterali e ombre ── */
 body.nt :is(.gz, .bn, .gcard, .now, .rw, .tools-cta, .anno-hero, .anno-months, .firstbox,
   .fa-head, .fa-now, .fa-stat, .fa-card, .fa-prog, .fa-app, .fa-view, .qt, .lb-news-card, .cv-banner, .fa-buy,
-  .fc-opt, .vid, .player,
+  .fc-opt, .vid, .vrow, .player,
   .vg-cont, .vg-tile2, .vg-trip, .vg-form, .vg-sites, .vg-map-card, .vg-stat),
 body.nt #fa-done-list .fa-row, body.nt #fa-buy-list .fa-row {
   background: var(--hn-card) !important; border: 1px solid var(--hn-line) !important; border-radius: 12px !important; box-shadow: none !important; color: var(--hn-text); }
