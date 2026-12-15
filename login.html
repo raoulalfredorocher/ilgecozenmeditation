@@ -161,14 +161,23 @@
     const errEl = document.getElementById('login-error');
     const btn   = document.getElementById('btn-google');
 
+    // Pagina da riaprire dopo il login (salvata da auth-guard): solo pagine .html di questo sito, altrimenti la Home
+    const dopo = () => {
+      let p = '';
+      try { p = sessionStorage.getItem('zen_dopo_login') || ''; } catch { /* ignora */ }
+      return /^[a-z0-9-]+\.html(\?[\w=&%.-]*)?$/i.test(p) ? p : 'index.html';
+    };
+    let andato = false;
+    const vai = () => { if (andato) return; andato = true; const p = dopo(); try { sessionStorage.removeItem('zen_dopo_login'); } catch { /* ignora */ } window.location.replace(p); };
+
     // 1. Controlla se stiamo tornando da un redirect Google (mobile)
     handleRedirectResult().then(user => {
-      if (user) window.location.replace('index.html');
+      if (user) vai();
     });
 
     // 2. Se già loggato (sessione attiva) → vai direttamente all'app
     onAuthChange(user => {
-      if (user) window.location.replace('index.html');
+      if (user) vai();
     });
 
     // 3. Click sul pulsante

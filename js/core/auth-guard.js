@@ -56,6 +56,9 @@ export function waitForUser() {
 onAuthChange(user => {
   if (!user) {
     try { localStorage.removeItem('zen_session'); } catch { /* ignora */ }
+    // dopo il login si torna alla pagina chiesta (es. il link del Weekly Check-in nella mail), non alla Home
+    const pagina = location.pathname.split('/').pop() + location.search;
+    try { if (pagina && !pagina.startsWith('index.html')) sessionStorage.setItem('zen_dopo_login', pagina); } catch { /* ignora */ }
     window.location.replace('login.html');
     return;
   }
