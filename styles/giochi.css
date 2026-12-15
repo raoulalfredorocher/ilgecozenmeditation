@@ -206,10 +206,11 @@ html[data-theme="dark"] .plat.sw { color: #FF6C7B; } html[data-theme="dark"] .pl
 .cp-dot.blu { background: var(--hn-blue, var(--geco-blue)); } .cp-dot.rosa { background: var(--hn-pink, var(--sakura)); }
 .cp-rule { margin: 0; line-height: 1.5; text-align: center; }
 /* Tris */
-.cp-tris { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: min(100%, 300px); margin: 0 auto; }
-.cp-cell { aspect-ratio: 1; border-radius: 14px; border: 1px solid var(--hn-line, var(--border)); background: var(--hn-card, var(--card)); padding: 14%; cursor: pointer; }
+.cp-tris { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; width: min(100%, 300px); margin: 0 auto; }
+/* Il segno sta in un riquadro assoluto: così la casella non cambia misura quando si riempie (Safari su iPhone la allargava) */
+.cp-cell { position: relative; display: block; width: 100%; min-width: 0; min-height: 0; height: auto; aspect-ratio: 1 / 1; margin: 0; padding: 0; overflow: hidden; border-radius: 14px; border: 1px solid var(--hn-line, var(--border)); background: var(--hn-card, var(--card)); cursor: pointer; transform: none !important; }
 .cp-cell:disabled { cursor: default; opacity: 1; color: inherit; }
-.cp-cell svg { width: 100%; height: 100%; display: block; }
+.cp-cell svg { position: absolute; inset: 16%; width: 68%; height: 68%; display: block; }
 .cp-cell.hit { background: var(--hn-soft, var(--surface)); border-color: var(--hn-text, var(--text)); }
 /* Quattro in fila */
 .cp-fila { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 8px; border-radius: 16px; background: var(--hn-soft, var(--surface)); border: 1px solid var(--hn-line, var(--border)); width: min(100%, 340px); margin: 0 auto; }
