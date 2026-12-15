@@ -1,5 +1,5 @@
 /**
- * main.js — Personal brand: Outfit (ti consiglia cosa mettere), Guardaroba e Ispirazione.
+ * main.js — Personal brand: Skin care (routine, in skincare.js), Guardaroba e Ispirazione.
  * Dati: users/{uid}/guardaroba, users/{uid}/ispirazione (e le vecchie azioni di igiene restano nel backup).
  */
 import { escapeHtml as esc, safeUrl } from '../../core/dom.js';
@@ -11,7 +11,7 @@ import { waitForUser } from '../../core/auth-guard.js';
 import { icon } from '../../ui/icons.js';
 import { createSheet, toast, compressImage, downloadCSV } from '../../ui/dialog.js';
 import { armed, debounce } from '../comune.js';
-import { OCCASIONS, SLOT_LABEL, PERIODS, guessOccasion, suggest, weatherFor, slotOf, parseWhen, periodOfHour } from './outfit.js';
+import { initSkincare, openEditor as openRoutine, askToken, askMail } from './skincare.js';
 
 const $ = id => document.getElementById(id);
 const CATS = ['Magliette', 'Polo', 'Camicie', 'Maglie Eleganti', 'Maglioni', 'Felpe', 'Giacche', 'Pantaloni', 'Pantaloncini corti', 'Scarpe', 'Accessori', 'Abbigliamento Tecnico', 'Intimo'];
@@ -26,10 +26,8 @@ const TINTS = ['', 'c2', 'c3', 'c4'];
 const tint = i => TINTS[i % 4];
 const optList = (list, sel, blank = '—') => `<option value="">${blank}</option>` + list.map(o => `<option${o === sel ? ' selected' : ''}>${esc(o)}</option>`).join('');
 const stars = n => '★'.repeat(n || 0) + '☆'.repeat(5 - (n || 0));
-const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
-const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ok */ } };
 
-let capi = [], insp = [], tab = 'outfit';
+let capi = [], insp = [], tab = 'skincare';
 
 
 /** Foto del capo, o l'iniziale del nome se manca. */
@@ -40,170 +38,16 @@ const colorHex = c => (COLORS[c] && !COLORS[c].startsWith('conic')) ? COLORS[c] 
 const pieceTint = c => ['c1', 'c2', 'c3', 'c4'][Math.abs([...String(c._docId || c.nome)].reduce((h, ch) => h + ch.charCodeAt(0), 0)) % 4];
 
 // ═══ Tab ═════════════════════════════════════════════════════════════════
-/** Mostra una scheda (outfit, guardaroba, ispirazione) e la ridisegna. */
+/** Mostra una scheda (skincare, guardaroba, ispirazione) e la ridisegna. */
 function showTab(t) {
   tab = t;
   document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === t)));
-  for (const k of ['outfit', 'guardaroba', 'ispirazione']) $('tab-' + k).hidden = k !== t;
+  for (const k of ['skincare', 'guardaroba', 'ispirazione']) $('tab-' + k).hidden = k !== t;
   if (t === 'guardaroba') renderGuardaroba();
   if (t === 'ispirazione') renderIspirazione();
   scrollTo({ top: 0 });
 }
 document.querySelector('.page-tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
-
-// ═══ OUTFIT ══════════════════════════════════════════════════════════════
-const today = (add = 0) => { const d = new Date(); d.setDate(d.getDate() + add); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-/** Stato del consigliere: testo, occasione, data, momento/ora, città o posizione, seme e ultimo risultato con meteo. */
-const O = { text: '', occ: null, date: today(), period: periodOfHour(new Date().getHours()), hour: null, hourLabel: '', city: lsGet('zen_pb_city', ''), geo: null, place: null, seed: 1, result: null, meta: null };
-const MYPOS = 'La mia posizione';
-const prettyDate = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }); };
-
-/** Modulo "Raccontami l'occasione" e, se c'è, l'ultima proposta. */
-function renderOutfit() {
-  const root = $('tab-outfit');
-  if (!capi.length) {
-    root.innerHTML = `<div class="emptyx">Il tuo guardaroba è ancora vuoto.<br/>Aggiungi qualche capo e ti dirò cosa mettere.</div>
-      <button type="button" class="pbtn block" id="of-addfirst">${icon('plus', 'sm')} Aggiungi un capo</button>`;
-    $('of-addfirst').addEventListener('click', () => openCapoEditor(null));
-    return;
-  }
-  const occ = O.occ || guessOccasion(O.text);
-  root.innerHTML = `
-    <section class="gz ask">
-      <div class="blk">
-        <div class="lbl">Raccontami l’occasione</div>
-        <textarea class="ask-in fld" id="of-text" rows="2" placeholder="Es. cena con i clienti a Milano, venerdì sera alle 20" autocomplete="off" enterkeyhint="go">${esc(O.text)}</textarea>
-        <div class="hint">Scrivi cosa fai, con chi, dove e quando: leggo io città, giorno e ora dal testo.</div>
-      </div>
-      <div class="blk"><div class="lbl2">Che tipo di occasione</div>
-        <div class="chips" id="of-occ">${OCCASIONS.map(o => `<button type="button" class="chip" data-occ="${o.k}" aria-pressed="${occ?.k === o.k}">${o.label}</button>`).join('')}</div></div>
-      <div class="blk"><div class="lbl2">Quando</div>
-        <div class="row2"><input class="fld" type="date" id="of-date" value="${esc(O.date)}" min="${today()}" max="${today(15)}" style="max-width:190px"/>
-          ${O.hourLabel ? `<span class="pill c2">alle ${esc(O.hourLabel)}</span>` : ''}</div>
-        <div class="chips wrap" id="of-per">${PERIODS.map(([k, l]) => `<button type="button" class="chip" data-per="${k}" aria-pressed="${O.period === k}">${l}</button>`).join('')}</div></div>
-      <div class="blk"><div class="lbl2">Dove</div>
-        <div class="cityrow"><div class="cityw"><input class="fld" id="of-city" value="${esc(O.city)}" placeholder="Inizia a scrivere la città…" autocomplete="off" autocapitalize="words"/>
-          <div class="sug" id="of-sug" hidden></div></div>
-          <button type="button" class="geo" id="of-geo" aria-label="Usa la mia posizione">${icon('map')}</button></div></div>
-      <button type="button" class="pbtn block" id="of-go">Consigliami</button>
-    </section>
-    <div id="of-result"></div>`;
-  if (O.result) drawResult();
-}
-
-/** Il look proposto: titolo, meteo, capi scelti, cosa manca e i pulsanti "Un'altra" / "Lo indosso". */
-function drawResult() {
-  const R = O.result, host = $('of-result');
-  if (!R) { host.innerHTML = ''; return; }
-  const occ = O.occ || guessOccasion(O.text), M = O.meta || {};
-  const title = occ?.label || (O.text.trim() ? O.text.trim().replace(/^./, c => c.toUpperCase()).slice(0, 48) : 'Il tuo look');
-  const perLabel = (PERIODS.find(p => p[0] === O.period) || [])[1] || '';
-  host.innerHTML = `
-    <section class="gz look c2"><span class="eb">Il tuo look</span><h2>${esc(title)}</h2>
-      <div class="pills lk-meta">${[M.city, prettyDate(O.date), O.hourLabel ? `ore ${O.hourLabel}` : perLabel].filter(Boolean).map(x => `<span class="pill">${esc(x)}</span>`).join('')}<span class="pill c4"><b>${Math.round(M.temp ?? 0)}°</b>${M.rain ? ` · pioggia ${M.rainP}%` : ''}</span></div>
-      <p>${esc(R.notes.join(' '))}</p></section>
-    ${R.pieces.length ? `<div class="pieces">${R.pieces.map(({ slot, capo }, i) => `
-      <button type="button" class="piece ${tint(i + 1)}" data-capo="${esc(capo._docId)}"><span class="sl">${SLOT_LABEL[slot]}</span>
-        <span class="ph">${photoBlock(capo)}</span>
-        <span class="tx"><span class="nm">${esc(capo.nome)}</span><span class="mt">${esc([capo.categoria, capo.colore].filter(Boolean).join(' · '))}</span></span></button>`).join('')}</div>` : ''}
-    ${R.missing.length ? `<div class="gap">Per questa occasione ti manca ${esc(R.missing.join(', '))}: potresti aggiungerli al guardaroba.</div>` : ''}
-    ${R.pieces.length ? `<div class="act2"><button type="button" class="pbtn soft" id="of-again">Un’altra proposta</button><button type="button" class="pbtn" id="of-wear">Lo indosso</button></div>` : ''}`;
-  host.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-/** Copia nel modulo O testo, data e città scritti. */
-function readForm() {
-  O.text = $('of-text').value; O.date = $('of-date').value || O.date; O.city = $('of-city').value.trim();
-}
-
-/**
- * Compone il look. La prima volta legge giorno/ora/città dal testo e scarica il meteo;
- * con again = true cambia solo il seme e riusa il meteo già letto.
- */
-async function recommend(again = false) {
-  const btn = $('of-go');
-  readForm();
-  if (!again) {
-    // quello che hai scritto nel testo vale più dei campi: giorno, momento, ora e (se manca) la città
-    const w = parseWhen(O.text);
-    if (w.date && w.date >= today() && w.date <= today(15)) O.date = w.date;
-    if (w.period) { O.period = w.period; O.hour = w.hour ?? null; O.hourLabel = w.hourLabel || ''; }
-    if (w.city && !O.city) { O.city = w.city; O.geo = null; }
-    O.seed = Date.now() % 100000;
-    const useGeo = O.geo && O.city === MYPOS;
-    if (!O.city && !O.geo) { renderOutfit(); toast('Scrivi la città, o tocca “Qui”: mi serve per il meteo'); $('of-city').focus(); return; }
-    const hour = O.hour ?? PERIODS.find(p => p[0] === O.period)[2];
-    const b2 = $('of-go'); b2.disabled = true; b2.textContent = 'Guardo il meteo…';
-    try {
-      const pl = useGeo ? O.geo : (O.place && O.place.name === O.city ? O.place : null);
-      const m = await weatherFor({ lat: pl ? pl.lat : null, lon: pl ? pl.lon : null, city: pl ? '' : O.city, date: O.date, hour });
-      O.meta = m; if (O.city && !useGeo) lsSet('zen_pb_city', O.city);
-      if (useGeo) m.city = m.city || 'Qui';
-      if (!useGeo && m.city && O.city) O.city = m.city;
-    } catch (e) { b2.disabled = false; b2.textContent = 'Consigliami'; toast(e.message || 'Meteo non disponibile: riprova'); return; }
-  } else O.seed += 7;
-  const occ = O.occ || guessOccasion(O.text);
-  const evening = ['sera', 'notte'].includes(O.period);
-  O.result = suggest(capi, { occ, temp: O.meta.temp, rain: O.meta.rain, evening, whenLabel: evening ? 'la sera' : O.period === 'mattina' ? 'al mattino' : 'di giorno', recent: lsGet('zen_pb_worn', {}), seed: O.seed });
-  renderOutfit();
-}
-
-let sugTimer = 0, sugList = [], sugSeq = 0;
-/** Suggerimenti di città mentre scrivi (Open-Meteo, senza chiave), dopo 220 ms; ignora le risposte arrivate tardi. */
-function suggest_(q) {
-  clearTimeout(sugTimer);
-  const box = $('of-sug'); q = q.trim();
-  if (!box) return;
-  if (q.length < 2 || q === MYPOS) { box.hidden = true; return; }
-  sugTimer = setTimeout(async () => {
-    const seq = ++sugSeq;
-    try {
-      const r = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=it`)).json();
-      if (seq !== sugSeq || !$('of-sug')) return;
-      sugList = (r.results || []).map(x => ({ name: x.name, lat: x.latitude, lon: x.longitude, sub: [x.admin1, x.country].filter(Boolean).join(', ') }));
-      const b = $('of-sug');
-      b.hidden = !sugList.length;
-      b.innerHTML = sugList.map((x, i) => `<button type="button" data-sug="${i}"><b>${esc(x.name)}</b><small>${esc(x.sub)}</small></button>`).join('');
-    } catch { /* senza rete: scrivi pure a mano */ }
-  }, 220);
-}
-document.addEventListener('click', e => { if (!e.target.closest('.cityw')) { const b = $('of-sug'); if (b) b.hidden = true; } });
-
-$('tab-outfit').addEventListener('click', async e => {
-  const t = e.target;
-  const sg = t.closest('[data-sug]');
-  if (sg) { const x = sugList[+sg.dataset.sug]; O.city = x.name; O.place = x; O.geo = null; $('of-city').value = x.name; $('of-sug').hidden = true; return; }
-  const occ = t.closest('[data-occ]');
-  if (occ) { readForm(); O.occ = O.occ?.k === occ.dataset.occ ? null : OCCASIONS.find(o => o.k === occ.dataset.occ); return renderOutfit(); }
-  const per = t.closest('[data-per]');
-  if (per) { readForm(); O.period = per.dataset.per; O.hour = null; O.hourLabel = ''; return renderOutfit(); }
-  if (t.closest('#of-geo')) {
-    if (!navigator.geolocation) return toast('Posizione non disponibile su questo dispositivo');
-    toast('Cerco dove sei…');
-    navigator.geolocation.getCurrentPosition(p => {
-      readForm(); O.geo = { lat: p.coords.latitude, lon: p.coords.longitude }; O.city = MYPOS; O.place = null;
-      renderOutfit();
-    }, () => toast('Non riesco a leggere la posizione: scrivi la città'), { timeout: 8000 });
-    return;
-  }
-  if (t.closest('#of-go')) return recommend(false);
-  if (t.closest('#of-again')) return recommend(true);
-  if (t.closest('#of-wear')) {
-    const worn = lsGet('zen_pb_worn', {});
-    O.result.pieces.forEach(p => { worn[p.capo._docId] = Date.now(); });
-    lsSet('zen_pb_worn', worn);
-    toast('Segnato: la prossima volta ti proporrò altro');
-    return;
-  }
-  const c = t.closest('[data-capo]');
-  if (c) openCapoDetail(c.dataset.capo);
-});
-$('tab-outfit').addEventListener('input', e => {
-  if (e.target.id === 'of-date') { O.date = e.target.value; }
-  if (e.target.id === 'of-city') { O.city = e.target.value; O.place = null; if (O.city !== MYPOS) O.geo = null; suggest_(O.city); }
-  if (e.target.id === 'of-text') O.text = e.target.value;
-});
-$('tab-outfit').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'of-text') { e.preventDefault(); e.target.blur(); recommend(false); } });
 
 /** Mosaico a 8 colonne: righe da 4, da 8, da 2 e un blocco con un capo verticale + 6 quadrati, a ripetizione. */
 function mosaic(items) {
@@ -270,7 +114,7 @@ function openCapoDetail(id) {
   detail.setBody(`
     <div class="d-photo">${photoBlock(c)}</div>
     <h3 class="d-title">${esc(c.nome)}</h3>
-    <div class="pills" style="margin:var(--space-2) 0">${c.categoria ? `<span class="pill">${esc(c.categoria)}</span>` : ''}${c.colore ? `<span class="pill c2">${esc(c.colore)}</span>` : ''}${slotOf(c) ? `<span class="pill c3">${SLOT_LABEL[slotOf(c)]}</span>` : ''}</div>
+    <div class="pills" style="margin:var(--space-2) 0">${c.categoria ? `<span class="pill">${esc(c.categoria)}</span>` : ''}${c.colore ? `<span class="pill c2">${esc(c.colore)}</span>` : ''}</div>
     ${c.stelle ? `<div class="stars" style="color:var(--tn4);font-size:1.2rem">${stars(c.stelle)}</div>` : ''}
     ${rows.length ? `<div class="list" style="margin-top:var(--space-3)">${rows.map(([k, v]) => `<div class="list-row"><span class="grow zen-muted">${k}</span><span>${esc(v)}</span></div>`).join('')}</div>` : ''}
     <div class="stack" style="margin-top:var(--space-4)"><button type="button" class="pbtn block" id="d-edit">Modifica</button><div id="d-del"></div></div>`);
@@ -391,16 +235,22 @@ inspSheet.el.addEventListener('submit', async e => {
 // ═══ Azioni ══════════════════════════════════════════════════════════════
 $('pb-add').addEventListener('click', () => {
   if (tab === 'ispirazione') return openSectionPicker();
+  if (tab === 'skincare') return openRoutine(null);
   openCapoEditor(null);
 });
 const picker = createSheet({ title: 'A quale sezione?', body: `<div class="list">${SECTIONS.map(([n]) => `<button type="button" class="list-row" data-sec="${esc(n)}"><span class="grow">${esc(n)}</span></button>`).join('')}</div>` });
 picker.el.addEventListener('click', e => { const s = e.target.closest('[data-sec]'); if (s) { picker.close(); openInspEditor(null, s.dataset.sec); } });
 const openSectionPicker = () => picker.open();
 
-const more = createSheet({ title: 'Personal brand', body: `<div class="zen-section"><div class="zen-eyebrow">Esporta</div><div class="list">
+const more = createSheet({ title: 'Personal brand', body: `<div class="zen-section"><div class="zen-eyebrow">Skin care</div><div class="list">
+  <button type="button" class="list-row" id="x-mail">${icon('mail', 'sm')}<span class="grow">Mail delle routine<span class="xsmall zen-muted" style="display:block">casella Gmail e password per app</span></span></button>
+  <button type="button" class="list-row" id="x-todo">${icon('check', 'sm')}<span class="grow">Collega Todoist<span class="xsmall zen-muted" style="display:block">token API</span></span></button></div></div>
+  <div class="zen-section"><div class="zen-eyebrow">Esporta</div><div class="list">
   <button type="button" class="list-row" id="x-capi">${icon('download', 'sm')}<span class="grow">Guardaroba<span class="xsmall zen-muted" style="display:block">.csv · tutti i capi</span></span></button>
   <button type="button" class="list-row" id="x-insp">${icon('download', 'sm')}<span class="grow">Ispirazione<span class="xsmall zen-muted" style="display:block">.csv · idee e note</span></span></button></div></div>` });
 $('pb-more')?.addEventListener('click', () => more.open());
+more.$('#x-mail').addEventListener('click', () => { more.close(); askMail(); });
+more.$('#x-todo').addEventListener('click', () => { more.close(); askToken(); });
 more.$('#x-capi').addEventListener('click', () => {
   downloadCSV([['Nome', 'Categoria', 'Marca', 'Taglia', 'Vestibilità', 'Colore', 'Stile', 'Anno', 'Stelle'], ...capi.map(c => [c.nome, c.categoria, c.marca, c.taglia, c.vestibilita, c.colore, c.stile, c.anno, c.stelle])], `guardaroba_${new Date().toISOString().slice(0, 10)}.csv`);
   more.close();
@@ -411,8 +261,8 @@ more.$('#x-insp').addEventListener('click', () => {
 });
 
 // ═══ Avvio ═══════════════════════════════════════════════════════════════
-renderOutfit();
 waitForUser().then(() => {
-  subscribeGuardaroba(list => { capi = list; if (tab === 'outfit' && !document.activeElement?.closest('#tab-outfit')) renderOutfit(); if (tab === 'guardaroba') renderGuardaroba(); });
+  initSkincare();
+  subscribeGuardaroba(list => { capi = list; if (tab === 'guardaroba') renderGuardaroba(); });
   subscribeIspirazione(list => { insp = list; if (tab === 'ispirazione') renderIspirazione(); });
 });

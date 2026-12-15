@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&display=swap"/>
   <link rel="stylesheet" href="styles/netto.css"/>
 </head>
-<!-- Personal brand: logica in js/pages/personal-brand/ (main.js, outfit.js) -->
+<!-- Personal brand: logica in js/pages/personal-brand/ (main.js, skincare.js) -->
 <body class="zen zen-native nt" data-title="Personal brand" data-back="passioni.html" data-add="#pb-add">
   <script type="module" src="js/core/auth-guard.js"></script>
   <template id="zen-header-actions">
@@ -33,12 +33,12 @@
   <main class="zen-main" style="gap:var(--space-4)">
     <div class="page-tabs">
       <div class="segmented" role="group" aria-label="Sezioni di Personal brand">
-        <button type="button" data-tab="outfit" aria-pressed="true">Outfit</button>
+        <button type="button" data-tab="skincare" aria-pressed="true">Skin care</button>
         <button type="button" data-tab="guardaroba" aria-pressed="false">Guardaroba</button>
         <button type="button" data-tab="ispirazione" aria-pressed="false">Ispirazione</button>
       </div>
     </div>
-    <section class="tab-panel" id="tab-outfit" aria-label="Outfit"></section>
+    <section class="tab-panel" id="tab-skincare" aria-label="Skin care"></section>
     <section class="tab-panel" id="tab-guardaroba" aria-label="Guardaroba" hidden></section>
     <section class="tab-panel" id="tab-ispirazione" aria-label="Ispirazione" hidden></section>
     <button type="button" id="pb-add" hidden aria-hidden="true" tabindex="-1"></button>
