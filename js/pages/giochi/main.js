@@ -19,7 +19,8 @@ import { waitForUser } from '../../core/auth-guard.js';
 import { icon } from '../../ui/icons.js';
 import { createSheet, toast, compressImage, downloadCSV } from '../../ui/dialog.js';
 import { armed, debounce } from '../comune.js';
-import { searchGames, detailsGame, coverData, getKey, setKey } from './online.js';
+import { searchGames, detailsGame, coverData, getKey, setKey, findCovers } from './online.js';
+import { duoHtml, openDuo } from './compagnia.js';
 import { CATALOGO, KINDS } from './catalogo.js';
 import { yearData, yearsOf, annoHtml, shareCard } from './anno.js';
 import { initTools } from './tools.js';
@@ -65,11 +66,13 @@ const today = () => new Date().toISOString().slice(0, 10);
 const matchQ = (...t) => !q || t.join(' ').toLowerCase().includes(q);
 
 // ═══ Schede ═════════════════════════════════════════════════════════════
-/** Mostra una scheda (coll, wish, tavolo, idee), azzera i filtri e la ridisegna. */
+/** Mostra una scheda (coll, wish, tavolo, duo), azzera i filtri e la ridisegna. */
 function showTab(t) {
   tab = t; plat = ''; kind = ''; collSt = '';
   document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === t)));
-  for (const k of ['coll', 'wish', 'tavolo', 'idee']) $('p-' + k).hidden = k !== t;
+  for (const k of ['coll', 'wish', 'tavolo', 'duo']) $('p-' + k).hidden = k !== t;
+  $('gx-tools').hidden = t === 'duo';
+  $('gx-add').dataset.off = t === 'duo' ? '1' : '';
   render(); scrollTo({ top: 0 });
 }
 document.querySelector('.page-tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
@@ -79,7 +82,7 @@ $('gx-q').addEventListener('input', e => { q = e.target.value.trim().toLowerCase
 $('gx-chips').addEventListener('click', e => {
   const st = e.target.closest('[data-st]'); if (st) { collSt = st.dataset.st; return render(); }
   const b = e.target.closest('[data-f]'); if (!b) return;
-  if (tab === 'tavolo' || tab === 'idee') kind = b.dataset.f; else plat = b.dataset.f;
+  if (tab === 'tavolo') kind = b.dataset.f; else plat = b.dataset.f;
   render();
 });
 
@@ -98,21 +101,20 @@ function chipsFor(list, isKind) {
 
 /** Ridisegna la scheda attiva. */
 function render() {
-  $('gx-q').placeholder = tab === 'tavolo' || tab === 'idee' ? 'Cerca un gioco da tavolo' : 'Cerca un gioco';
+  $('gx-q').placeholder = tab === 'tavolo' ? 'Cerca un gioco da tavolo' : 'Cerca un gioco';
   if (tab === 'coll') renderColl();
   else if (tab === 'wish') renderWish();
   else if (tab === 'tavolo') renderTavolo();
-  else renderIdee();
+  else $('p-duo').innerHTML = duoHtml();
 }
 
-/** Riga di un gioco della collezione, con la spunta "finito" a destra. */
+/** Copertina di un gioco della collezione (3 per fila, come lo scaffale dei film), con la spunta "finito" in alto a destra. */
 function collRow(g) {
   const fb = lastFb(g), done = isDone(g);
-  return `<div class="gz rw ${platTint(g)}"><button type="button" class="th rb" data-open="${esc(g._docId)}" aria-label="Apri ${esc(g.name)}">${cover(g)}</button>
-    <button type="button" class="grow rb" data-open="${esc(g._docId)}"><span class="nm">${esc(g.name)}</span>
-      <span class="gmt">${esc([platformsOf(g).join(' + '), g.format, g.replay ? 'Re-play' : ''].filter(Boolean).join(' · '))}</span>
-      ${done && fb ? `<span class="stars">${stars(fb.stars)}</span>` : ''}</button>
-    <button type="button" class="gflag" data-flag="${esc(g._docId)}" aria-pressed="${done}" aria-label="${done ? 'Finito: tocca per togliere' : 'Segna come finito'}">${icon('check')}</button></div>`;
+  return `<article class="gcard gx-c${done ? ' done' : ''}"><button type="button" class="cv" data-open="${esc(g._docId)}" aria-label="Apri ${esc(g.name)}">${cover(g)}</button>
+    <button type="button" class="gok" data-flag="${esc(g._docId)}" aria-pressed="${done}" aria-label="${done ? 'Finito: tocca per togliere' : 'Segna come finito'}">${icon('check')}</button>
+    <button type="button" class="tx" data-open="${esc(g._docId)}"><span class="nm">${esc(g.name)}</span>
+      <span class="gmt">${done && fb?.stars ? `<span class="stars">${stars(fb.stars)}</span>` : esc([platformsOf(g).join(' + '), g.replay ? 'Re-play' : ''].filter(Boolean).join(' · '))}</span></button></article>`;
 }
 /** Collezione: tutti i giochi che hai, in alto quelli a cui stai giocando; la spunta segna i finiti. */
 function renderColl() {
@@ -129,7 +131,7 @@ function renderColl() {
         <span><span class="nm">${esc(g.name)}</span><span class="gmt">${esc(platformsOf(g).join(' · '))}</span></span></button>`).join('')}</div>` : ''}
     <div class="bento"><div class="bn"><b>${mine.length}</b><span>giochi</span></div><div class="bn"><b>${nDone}</b><span>finiti</span></div>
       <div class="bn"><b>${hrs || '—'}</b><span>ore giocate</span></div></div>
-    ${rest.length ? `<div class="rows">${rest.map(collRow).join('')}</div>` : (!now.length ? '<div class="emptyx">Nessun gioco con questi filtri.</div>' : '')}`
+    ${rest.length ? `<div class="gx-grid">${rest.map(collRow).join('')}</div>` : (!now.length ? '<div class="emptyx">Nessun gioco con questi filtri.</div>' : '')}`
     : '<div class="emptyx">La collezione è vuota.<br/>Tocca + per aggiungere il primo gioco.</div>';
 }
 
@@ -140,10 +142,10 @@ function renderWish() {
   const list = base.filter(g => (!plat || platformsOf(g).includes(plat)) && matchQ(g.name, g.genre));
   $('p-wish').innerHTML = `
     <section class="gz head c2"><div><span class="big">${base.length}</span><span class="lbl">nella wishlist</span></div></section>
-    ${list.length ? `<div class="rows">${list.map(g => `
-      <div class="gz rw ${platTint(g)}"><button type="button" class="th rb" data-open="${esc(g._docId)}">${cover(g)}</button>
-        <button type="button" class="grow rb" data-open="${esc(g._docId)}"><span class="nm">${esc(g.name)}</span><span class="gmt">${esc(platformsOf(g).join(' · '))}</span></button>
-        <button type="button" class="pbtn soft sm" data-got="${esc(g._docId)}">${icon('check', 'sm')} Preso</button></div>`).join('')}</div>`
+    ${list.length ? `<div class="gx-grid">${list.map(g => `
+      <article class="gcard gx-c"><button type="button" class="cv" data-open="${esc(g._docId)}" aria-label="Apri ${esc(g.name)}">${cover(g)}</button>
+        <button type="button" class="tx" data-open="${esc(g._docId)}"><span class="nm">${esc(g.name)}</span><span class="gmt">${esc(platformsOf(g).join(' · '))}</span></button>
+        <button type="button" class="gx-got" data-got="${esc(g._docId)}">${icon('check', 'sm')} Preso</button></article>`).join('')}</div>`
       : `<div class="emptyx">${base.length ? 'Nessun risultato.' : 'La wishlist è vuota.<br/>Quando aggiungi un gioco scegli “Wishlist”.'}</div>`}`;
 }
 
@@ -169,22 +171,8 @@ function renderTavolo() {
       <button type="button" class="pbtn soft sm" id="gx-tpick">${icon('sparkles', 'sm')} Cosa giochiamo?</button></section>
     <button type="button" class="gz tools-cta c4" id="gx-tools-open"><span class="nm">Il tavolo da gioco</span><span class="gmt">dadi · primo giocatore · timer · segnapunti</span></button>
     ${list.length ? `<div class="grid tv">${list.map(tavCard).join('')}</div>`
-      : `<div class="emptyx">${tavolo.length ? 'Nessun risultato.' : 'Nessun gioco da tavolo ancora.<br/>Tocca + oppure guarda le <b>Idee</b>.'}</div>`}`;
+      : `<div class="emptyx">${tavolo.length ? 'Nessun risultato.' : 'Nessun gioco da tavolo ancora.<br/>Tocca + per aggiungerne uno.'}</div>`}`;
 }
-/** Idee dal catalogo, segnando quelle che hai già. */
-function renderIdee() {
-  $('gx-chips').innerHTML = chipsFor(CATALOGO, true);
-  const mine = new Set(tavolo.map(t => t.name.toLowerCase()));
-  const list = CATALOGO.filter(c => (!kind || c.k === kind) && matchQ(c.n, c.d, c.k));
-  $('p-idee').innerHTML = `
-    <section class="gz head c4"><div><span class="big">${list.length}</span><span class="lbl">idee per serate in compagnia</span></div></section>
-    <div class="rows">${list.map((c, i) => `
-      <div class="gz rw ${tint(hash(c.n))}"><span class="th"><b>${esc(c.n[0])}</b></span>
-        <span class="grow"><span class="nm">${esc(c.n)}</span><span class="gmt">${c.p[0] === c.p[1] ? c.p[0] : c.p.join('–')} giocatori · ${c.t[0] === c.t[1] ? c.t[0] : c.t.join('–')} min · ${esc(c.k)}</span>
-          <span class="s" style="display:block;margin-top:2px;line-height:1.4">${esc(c.d)}</span></span>
-        ${mine.has(c.n.toLowerCase()) ? '<span class="gpill c3">Ce l’hai</span>' : `<button type="button" class="pbtn soft sm" data-idea="${esc(c.n)}">${icon('plus', 'sm')}</button>`}</div>`).join('')}</div>`;
-}
-
 // ═══ Click sulle schede ═════════════════════════════════════════════════
 document.querySelector('.zen-main').addEventListener('click', async e => {
   const t = e.target;
@@ -193,12 +181,7 @@ document.querySelector('.zen-main').addEventListener('click', async e => {
   const fl = t.closest('[data-flag]'); if (fl) return toggleDone(fl.dataset.flag);
   const gt = t.closest('[data-got]'); if (gt) { await updateGiocoDoc(gt.dataset.got, { wish: false }); return toast('Aggiunto alla collezione'); }
   const tv = t.closest('[data-tav]'); if (tv) return openTav(tv.dataset.tav);
-  const id = t.closest('[data-idea]');
-  if (id) {
-    const c = CATALOGO.find(x => x.n === id.dataset.idea); if (!c) return;
-    await addGiocoTavoloDoc({ id: Date.now(), name: c.n, rules: c.d, img: null, pmin: c.p[0], pmax: c.p[1], tmin: c.t[0], tmax: c.t[1], kind: c.k });
-    return toast(`${c.n} aggiunto ai tuoi giochi da tavolo`);
-  }
+  const du = t.closest('[data-duo]'); if (du) return openDuo(du.dataset.duo);
   if (t.closest('#gx-tools-open')) return tools.open(null);
   if (t.closest('#gx-tpick')) return openTavPick();
 });
@@ -223,6 +206,8 @@ function openGame(id) {
   detail.setTitle('');
   detail.setBody(`
     <div class="d-photo">${cover(g)}</div>
+    <button type="button" class="pbtn soft sm" id="g-cov" style="margin-top:var(--space-2)">${icon('search', 'sm')} ${g.img ? 'Cambia copertina' : 'Cerca la copertina'}</button>
+    <div id="g-covs"></div>
     <h3 class="d-title">${esc(g.name)}</h3>
     <div class="pills" style="margin:var(--space-2) 0">${ps.map((p, i) => `<span class="gpill ${p === 'Switch' ? 'c2' : p === 'Switch 2' ? '' : 'c3'}">${esc(p)}</span>`).join('')}
       ${g.genre ? `<span class="gpill c4">${esc(g.genre)}</span>` : ''}${g.year ? `<span class="gpill c4">${esc(g.year)}</span>` : ''}${g.format ? `<span class="gpill c4">${esc(g.format)}</span>` : ''}
@@ -252,6 +237,16 @@ function openGame(id) {
 }
 detail.el.addEventListener('click', async e => {
   const g = byDoc(games, detailId); if (!g) return;
+  if (e.target.closest('#g-cov')) {
+    const box = detail.$('#g-covs'); box.innerHTML = '<p class="s">Cerco le copertine…</p>';
+    const list = await findCovers(g.name).catch(() => []);
+    if (!detail.isOpen() || detailId !== g._docId) return;
+    box.innerHTML = list.length ? `<p class="s">Tocca quella giusta</p><div class="gx-covs">${list.map((u, i) => `<button type="button" data-cov="${i}"><img src="${esc(u)}" alt="" loading="lazy"/></button>`).join('')}</div>`
+      : '<p class="s">Nessuna copertina trovata. Prova a cambiare il nome del gioco o usa una foto.</p>';
+    box._list = list; return;
+  }
+  const cv = e.target.closest('[data-cov]');
+  if (cv) { const u = detail.$('#g-covs')._list?.[+cv.dataset.cov]; if (!u) return; toast('Salvo la copertina…'); await updateGiocoDoc(detailId, { img: await coverData(u) }); return toast('Copertina aggiornata'); }
   const sd = e.target.closest('[data-sdel]');
   if (sd) { const steps = [...(g.steps || [])]; steps.splice(+sd.dataset.sdel, 1); await updateGiocoDoc(detailId, { steps }); return; }
   if (e.target.closest('#g-step-add')) {
@@ -547,7 +542,7 @@ function openTavPick() { drawTpick(); tpick.open(); }
 const tools = initTools({ games: () => tavolo, addPartita: (id, data) => addPartitaDoc(id, data) });
 
 // ═══ Azioni ═════════════════════════════════════════════════════════════
-$('gx-add').addEventListener('click', () => { (tab === 'tavolo' || tab === 'idee') ? openTavEdit(null) : openEdit(null); });
+$('gx-add').addEventListener('click', () => { if (tab === 'duo') return; tab === 'tavolo' ? openTavEdit(null) : openEdit(null); });
 
 const ESHOP = 'https://www.nintendo.com/it-it/Giochi/Nintendo-eShop/Nintendo-eShop-1806894.html';
 const more = createSheet({ title: 'Altre azioni', body: `<div class="list">
