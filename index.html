@@ -14,29 +14,12 @@
   <script src="js/ui/theme-boot.js"></script>
   <link rel="stylesheet" href="styles/tokens.css"/>
   <link rel="stylesheet" href="styles/zen.css"/>
+  <link rel="stylesheet" href="styles/elenco.css"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap"/>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap"/>
   <style>
-    /* Home minimalista: schede nette con icona e titolo, carattere Geist. Chiaro e scuro seguono il tema. */
-    .home-nav {
-      --hn-card: #FFFFFF; --hn-line: #E7E5E4; --hn-text: #0A0A0A; --hn-blue: var(--geco-blue); --hn-pink: #E07C93;
-      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: var(--space-2);
-    }
-    :root[data-theme="dark"] .home-nav { --hn-card: #1D2F3B; --hn-line: #3A5566; --hn-text: #F5F5F4; --hn-pink: #F0A6B5; }
-    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .home-nav { --hn-card: #1D2F3B; --hn-line: #3A5566; --hn-text: #F5F5F4; --hn-pink: #F0A6B5; } }
-    .hn {
-      display: flex; flex-direction: column; justify-content: space-between; min-height: 104px; padding: 16px;
-      background: var(--hn-card); border: 1px solid var(--hn-line); border-radius: 12px;
-      color: var(--hn-text); text-decoration: none; transition: transform .15s var(--ease);
-    }
-    .hn:active { transform: scale(.98); }
-    .hn.w { grid-column: 1 / -1; min-height: 84px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; }
-    .hn-ic { color: var(--hn-blue); display: inline-flex; }
-    .hn:nth-child(even) .hn-ic { color: var(--hn-pink); }
-    .hn-ic .icon { width: 22px; height: 22px; stroke-width: 1.6; }
-    .hn-t { font: 500 1rem/1.25 'Geist', var(--font); letter-spacing: -.015em; }
-    body[data-tab="home"] .zen-header-title span { font: 500 1.0625rem/1 'Geist', var(--font); letter-spacing: -.02em; }
+    body[data-tab="home"] .zen-header-title span { font: 600 1.0625rem/1 'Instrument Sans', var(--font); letter-spacing: -.02em; }
     body[data-tab="home"] .zen-header-title img { height: 22px; width: auto; }
     .bday-initials {
       width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
@@ -82,7 +65,7 @@
     </section>
 
     <!-- Sezioni -->
-    <nav class="home-nav" id="home-nav" aria-label="Sezioni"></nav>
+    <nav class="el-nav" id="home-nav" aria-label="Sezioni"></nav>
 
     <footer class="closing">
       <div class="site"><a href="https://www.ilgecozen.it" target="_blank" rel="noopener">www.ilgecozen.it</a> · Il Geco Zen</div>
@@ -100,9 +83,10 @@
     const HOME = ['bucket-list.html', 'direzione.html', 'alimentazione.html', 'allenamento.html', 'meditazione.html',
       'passioni.html', 'armonia-sociale.html', 'salute-mentale.html', 'contributo-al-mondo.html', 'calendario.html', 'salute.html'];
     const byHref = Object.fromEntries(SECTION_GROUPS.flatMap(g => g.items).map(s => [s.href, s]));
+    const CHEVRON = '<svg class="hn-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
     document.getElementById('home-nav').innerHTML = HOME.map((href, i) => {
-      const e = byHref[href], wide = i === 0 && HOME.length % 2 === 1;   // con un numero dispari di sezioni la prima va a tutta larghezza
-      return `<a class="hn${wide ? ' w' : ''}" href="${escapeHtml(e.href)}"><span class="hn-ic" aria-hidden="true">${icon(e.icon)}</span><span class="hn-t">${escapeHtml(e.title)}</span></a>`;
+      const e = byHref[href], wide = i === 0;   // la prima voce (Bucket List) è più grande
+      return `<a class="hn${wide ? ' w' : ''}" href="${escapeHtml(e.href)}" style="--c:var(--tone-${escapeHtml(e.tone || 'sky')})"><span class="hn-ic" aria-hidden="true">${icon(e.icon)}</span><span class="hn-t">${escapeHtml(e.title)}</span>${CHEVRON}</a>`;
     }).join('');
 
     /* ── Utente: compleanni in arrivo ── */

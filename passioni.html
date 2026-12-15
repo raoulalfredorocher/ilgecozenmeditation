@@ -16,8 +16,9 @@
   <link rel="stylesheet" href="styles/zen.css"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&display=swap"/>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Instrument+Sans:wght@400;500;600&display=swap"/>
   <link rel="stylesheet" href="styles/netto.css"/>
+  <link rel="stylesheet" href="styles/elenco.css"/>
 </head>
 <body class="zen zen-native nt" data-title="Soul Eater">
   <script type="module" src="js/core/auth-guard.js"></script>
@@ -25,7 +26,7 @@
 
   <main class="zen-main">
     <p class="zen-muted small" style="text-align:center">Quello che ti accende, tutto in un posto.</p>
-    <nav class="se-nav" id="passions" aria-label="Soul Eater"></nav>
+    <nav class="el-nav" id="passions" aria-label="Soul Eater"></nav>
   </main>
 
   <script type="module">
@@ -40,16 +41,18 @@
       byHref['musica.html'], byHref['fotografia-viaggi.html'],
       byHref['finanza.html'], byHref['giochi.html'],
       byHref['giapponese.html'],
-      { href: 'foresta.html', title: 'Foresta', icon: 'tree' },
+      { href: 'foresta.html', title: 'Foresta', icon: 'tree', tone: 'leaf' },
       // Sezioni previste ma non ancora realizzate
       { title: 'Tecnologia', icon: 'grid', sub: 'in arrivo', soon: true },
       { title: 'Casa', icon: 'home', sub: 'in arrivo', soon: true },
     ];
-    // Schede come la Home; con un numero dispari la prima va a tutta larghezza
+    // Elenco come la Home: la prima voce più grande, le sezioni in arrivo in grigio
+    const CHEVRON = '<svg class="hn-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
     document.getElementById('passions').innerHTML = items.map((e, i) => {
-      const cls = `hn${i === 0 && items.length % 2 ? ' w' : ''}${e.soon ? ' soon' : ''}`;
+      const cls = `hn${i === 0 ? ' w' : ''}${e.soon ? ' soon' : ''}`;
+      const style = `--c:var(--tone-${escapeHtml(e.tone || 'sky')})`;
       const body = `<span class="hn-ic" aria-hidden="true">${icon(e.icon)}</span><span class="hn-t">${escapeHtml(e.title)}${e.soon ? `<span class="hn-s">${escapeHtml(e.sub)}</span>` : ''}</span>`;
-      return e.soon ? `<div class="${cls}" aria-disabled="true">${body}</div>` : `<a class="${cls}" href="${escapeHtml(e.href)}">${body}</a>`;
+      return e.soon ? `<div class="${cls}" style="${style}" aria-disabled="true">${body}</div>` : `<a class="${cls}" href="${escapeHtml(e.href)}" style="${style}">${body}${CHEVRON}</a>`;
     }).join('');
   </script>
 </body>

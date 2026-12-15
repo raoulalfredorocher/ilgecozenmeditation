@@ -137,19 +137,6 @@ body.nt .vg-mile.on { background: color-mix(in srgb, var(--hn-pink) 16%, var(--h
 body.nt .vg-hero .meter-fill { background: var(--hn-blue); }
 body.nt .vg-add { border: 1px dashed var(--hn-line); color: var(--hn-blue); }
 
-/* ── Pagina Soul Eater: schede come la Home ── */
-.se-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: var(--space-2); }
-.se-nav .hn { display: flex; flex-direction: column; justify-content: space-between; min-height: 104px; padding: 16px;
-  background: var(--hn-card); border: 1px solid var(--hn-line); border-radius: 12px; color: var(--hn-text); text-decoration: none; transition: transform .15s var(--ease); }
-.se-nav .hn:active { transform: scale(.98); }
-.se-nav .hn.w { grid-column: 1 / -1; min-height: 84px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; }
-.se-nav .hn.soon { border-style: dashed; color: var(--muted); pointer-events: none; }
-.se-nav .hn-ic { color: var(--hn-blue); display: inline-flex; }
-.se-nav .hn:nth-child(even) .hn-ic { color: var(--hn-pink); }
-.se-nav .hn-ic .icon { width: 22px; height: 22px; stroke-width: 1.6; }
-.se-nav .hn-t { font: 500 1rem/1.25 'Geist', var(--font); letter-spacing: -.015em; }
-.se-nav .hn-s { display: block; margin-top: 2px; font-size: var(--fs-xs); color: var(--muted); }
-
 /* Intestazioni senza numero (es. "Dove guardare", "Metronomo"): semplice etichetta di sezione, non una scheda */
 body.nt :is(.gz.head:not(:has(.big)), .fa-head:not(:has(.fa-bign))) { background: none !important; border: 0 !important; min-height: 0; padding: 0 !important; margin-top: var(--space-2); }
 body.nt :is(.gz.head:not(:has(.big)) .lbl, .fa-head:not(:has(.fa-bign)) .zen-eyebrow) { font: 500 .6875rem/1.2 'Geist', var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }

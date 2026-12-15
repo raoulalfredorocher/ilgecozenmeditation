@@ -1,0 +1,28 @@
+/* elenco.css — elenco di sezioni condiviso (Home, Soul Eater).
+   Elenco di sezioni (Home, Soul Eater): un pannello unico, icona in quadratino colorato (tono della sezione), freccia. Carattere Instrument Sans. */
+.el-nav {
+  --hn-panel: #FFFFFF; --hn-line: #E1E9EE; --hn-text: #12303F; --hn-soft: #6A7E8A;
+  --tone-sakura: #E7859F; --tone-sky: #2F86B5; --tone-leaf: #3C9A6C; --tone-sand: #C38A4A;
+  display: block; margin-top: var(--space-2); background: var(--hn-panel); border-radius: 26px; padding: 6px 0;
+}
+:root[data-theme="dark"] .el-nav { --hn-panel: #132634; --hn-line: #1F3443; --hn-text: #E8F0F4; --hn-soft: #8DA2AE;
+  --tone-sakura: #E07894; --tone-sky: #3A8FBE; --tone-leaf: #3F9A6E; --tone-sand: #B98447; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .el-nav { --hn-panel: #132634; --hn-line: #1F3443; --hn-text: #E8F0F4; --hn-soft: #8DA2AE;
+  --tone-sakura: #E07894; --tone-sky: #3A8FBE; --tone-leaf: #3F9A6E; --tone-sand: #B98447; } }
+.hn { display: flex; align-items: center; gap: 14px; padding: 11px 16px; position: relative; color: var(--hn-text); text-decoration: none;
+  -webkit-tap-highlight-color: transparent; transition: background .15s var(--ease); }
+.hn:active { background: color-mix(in srgb, var(--hn-line) 60%, transparent); }
+.hn:first-child { border-radius: 26px 26px 0 0; } .hn:last-child { border-radius: 0 0 26px 26px; }
+.hn + .hn::before { content: ''; position: absolute; top: 0; left: 70px; right: 16px; height: 1px; background: var(--hn-line); }
+.hn-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--c, var(--tone-sky)); color: #fff; flex-shrink: 0; }
+.hn-ic .icon { width: 21px; height: 21px; stroke-width: 1.9; }
+.hn-t { flex: 1; font: 500 1.09rem/1.25 'Instrument Sans', var(--font); letter-spacing: -.015em; }
+.hn-ch { width: 18px; height: 18px; color: var(--hn-soft); }
+.hn.w { padding: 16px; }
+.hn.w .hn-ic { width: 52px; height: 52px; border-radius: 16px; }
+.hn.w .hn-ic .icon { width: 26px; height: 26px; }
+.hn.w .hn-t { font-size: 1.3125rem; font-weight: 600; }
+.hn.soon { pointer-events: none; }
+.hn.soon .hn-ic { background: var(--hn-line); color: var(--hn-soft); }
+.hn.soon .hn-t { color: var(--hn-soft); }
+.hn-s { display: block; margin-top: 2px; font-size: var(--fs-xs); color: var(--hn-soft); font-weight: 400; }
