@@ -35,7 +35,7 @@ service cloud.firestore {
     }
 
     match /users/{uid}/direction/salute_giorni {
-      allow create, update: if isZeppSync();
+      allow read, create, update: if isZeppSync();
     }
 
     match /users/{uid}/allenamenti_registro/{id} {
@@ -57,6 +57,24 @@ service cloud.firestore {
     }
     match /users/{uid}/direction/skincare_mail {
       allow read, create, update: if isZeppSync();
+    }
+
+    // Mail "Resoconto Settimanale" (scripts/mail_resoconto.py, GitHub Actions, stesso utente dedicato):
+    // SOLA LETTURA dei dati che servono ai numeri della settimana; scrive solo la data dell'ultimo invio.
+    match /users/{uid}/direction/{d} {
+      allow read: if isZeppSync() && d in ['profilo', 'salute_manuale', 'record_storici'];
+    }
+    match /users/{uid}/direction/resoconto_mail {
+      allow read, create, update: if isZeppSync();
+    }
+    match /users/{uid}/macros/profiles {
+      allow read: if isZeppSync();
+    }
+    match /users/{uid}/salute_mentale/storia {
+      allow read: if isZeppSync();
+    }
+    match /users/{uid}/{col}/{rest=**} {
+      allow read: if isZeppSync() && col in ['food_diary', 'meditation_sessions', 'bucket_list', 'crm_contacts', 'mental_diary', 'emozioni_entries'];
     }
 
     // Collezioni di primo livello sotto users/{uid}/
