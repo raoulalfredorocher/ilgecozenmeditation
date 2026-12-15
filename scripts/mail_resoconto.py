@@ -58,7 +58,7 @@ def http(method, url, body=None, token=None):
     except urllib.error.HTTPError as e:
         if e.code == 404:
             return None
-        raise RuntimeError(f"HTTP {e.code} su {method} {urllib.parse.urlsplit(url).path[-50:]}") from None
+        raise RuntimeError(f"HTTP {e.code} su {method} {urllib.parse.urlsplit(url).path.split('/documents/')[-1]}") from None
 
 
 def dec(v):
@@ -440,6 +440,6 @@ if __name__ == "__main__":
     except RuntimeError as e:
         # 403 = regole di Firestore non ancora pubblicate: niente run rossi finché non lo sono
         if "HTTP 403" in str(e):
-            print("Permessi non ancora attivi (regole Firestore da pubblicare): salto", flush=True)
+            print("Permessi non ancora attivi (regole Firestore da pubblicare): salto ·", str(e).replace(os.environ.get("FIREBASE_UID", "-"), "{uid}"), flush=True)
         else:
             raise
