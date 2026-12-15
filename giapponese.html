@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+  <meta name="apple-mobile-web-app-title" content="Il Geco Zen"/>
+  <meta name="theme-color" content="#FAF7F2"/>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png"/>
+  <link rel="icon" type="image/png" href="assets/icons/favicon-48.png"/>
+  <title>Il Geco Zen — Giapponese</title>
+  <script src="js/ui/theme-boot.js"></script>
+  <link rel="stylesheet" href="styles/tokens.css"/>
+  <link rel="stylesheet" href="styles/zen.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&display=swap"/>
+  <link rel="stylesheet" href="styles/netto.css"/>
+  <style>
+    /* L'app "Japanese con Raoul" resta un'app sola (GitHub Pages): qui la apriamo a pagina intera tra le due barre del Geco */
+    .jp-frame {
+      position: fixed; left: 0; right: 0;
+      top: calc(var(--safe-top) + var(--header-h));
+      bottom: calc(var(--safe-bottom) + 64px);
+      width: 100%; height: auto; border: 0; background: var(--bg);
+    }
+  </style>
+</head>
+<body class="zen zen-native nt" data-title="Giapponese" data-back="passioni.html">
+  <script type="module" src="js/core/auth-guard.js"></script>
+  <template id="zen-header-actions">
+    <a class="icon-btn" href="https://raoulalfredorocher.github.io/giappoconraoul/" target="_blank" rel="noopener" aria-label="Apri a schermo intero">
+      <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg>
+    </a>
+  </template>
+  <script type="module" src="js/ui/shell.js"></script>
+
+  <iframe class="jp-frame" src="https://raoulalfredorocher.github.io/giappoconraoul/" title="Japanese con Raoul"
+    allow="autoplay; microphone; clipboard-write; fullscreen"></iframe>
+</body>
+</html>

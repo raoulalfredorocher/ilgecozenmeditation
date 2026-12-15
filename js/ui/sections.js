@@ -28,6 +28,7 @@ export const SECTION_GROUPS = [
     { href: 'film-anime.html', desc: 'Da vedere, visti, dove guardarli.', title: 'Film e serie', sub: 'anime', icon: 'film', tone: 'sky' },
     { href: 'musica.html', desc: 'Accordi, video e podcast.', title: 'Musica', sub: 'accordi · podcast', icon: 'music', tone: 'sakura' },
     { href: 'fotografia-viaggi.html', desc: 'Paesi, viaggi e foto.', title: 'Fotografia e viaggi', sub: 'paesi · viaggi · foto', icon: 'map', tone: 'leaf' },
+    { href: 'giapponese.html', desc: 'L\'app Japanese con Raoul.', title: 'Giapponese', sub: 'Japanese con Raoul', icon: 'torii', tone: 'sakura' },
     { href: 'giochi.html', desc: 'Videogiochi e da tavolo.', title: 'Giochi', sub: 'game e GDR', icon: 'gamepad', tone: 'sky' },
     { href: 'finanza.html', desc: 'Conti e spese sotto controllo.', title: 'Finanza', sub: 'patrimonio', icon: 'wallet', tone: 'leaf' },
     { href: 'personal-brand.html', desc: 'Identità e presenza.', title: 'Personal brand', sub: 'identità · presenza', icon: 'shirt', tone: 'sand' },
