@@ -1167,3 +1167,4 @@ body.zen :is(.modal-overlay, .mo, .co, .vo, .po, .edit-overlay, .edit-item-overl
 .ef-year b { font-size: var(--fs-lg); font-weight: 600; min-width: 4ch; text-align: center; }
 .ef-count { font-size: var(--fs-xs); color: var(--muted); letter-spacing: .08em; text-transform: uppercase; padding-bottom: var(--space-2); }
 .ef-row.done b { text-decoration: line-through; color: var(--muted); }
+#gl-card, #sl-labs .gz-card { scroll-margin-top: 72px; }
