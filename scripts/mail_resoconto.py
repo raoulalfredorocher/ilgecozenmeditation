@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-mail_resoconto.py — "Resoconto Settimanale": una mail la domenica alle 18:00 (ora di Roma) con i numeri della settimana.
+mail_resoconto.py — "Resoconto Settimanale": una mail la domenica alle 19:00 (ora di Roma) con i numeri della settimana.
 
 Gira con GitHub Actions (.github/workflows/mail-resoconto.yml), gratis, ogni 15 minuti la domenica pomeriggio/sera:
-la mail parte al primo giro dalle 18:00 in poi e una sola volta per settimana (stato in users/{uid}/direction/resoconto_mail).
+la mail parte al primo giro dalle 19:00 in poi e una sola volta per settimana (stato in users/{uid}/direction/resoconto_mail).
 
-Settimana = da lunedì a domenica (il giorno dell'invio). Passi medi e kcal: da lunedì a sabato, perché la domenica alle 18
+Settimana = da lunedì a domenica (il giorno dell'invio). Passi medi e kcal: da lunedì a sabato, perché la domenica alle 19
 non è finita (come "oggi" nel Calendario). Contenuto:
   1 Bucket list: sogni passati a "realizzato" nella settimana
   2 Alimentazione: kcal ingerite (diario) e differenza col TDEE, solo nei giorni con il diario compilato
@@ -42,7 +42,7 @@ PROJECT = os.environ.get("FIREBASE_PROJECT", "ilgecozen-b2df7")
 SYNC_EMAIL = os.environ.get("ZEPP_SYNC_EMAIL", "zepp-sync@ilgecozen-b2df7.firebaseapp.com")
 DOCS = f"https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/documents"
 APP = f"https://{PROJECT}.firebaseapp.com"
-ORA_INVIO = 18
+ORA_INVIO = 19
 MIN_ALLENAMENTO = 40
 MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"]
 GIORNI = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"]
@@ -464,7 +464,7 @@ def main():
     oggi = now.date()
     if not forza:
         if oggi.weekday() != 6 or now.hour < ORA_INVIO:
-            print("Non è domenica dopo le 18: niente da fare", flush=True)
+            print(f"Non è domenica dopo le {ORA_INVIO}: niente da fare", flush=True)
             return
         if fs.get("direction/resoconto_mail").get("ultima") == oggi.isoformat():
             print("Resoconto di questa settimana già inviato", flush=True)

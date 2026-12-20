@@ -1,12 +1,14 @@
-# "Resoconto Settimanale": la domenica dalle 18:00 (ora di Roma) manda la mail con i numeri della settimana, una volta sola.
-# Gira ogni 15 minuti la domenica tra le 16 e le 21 UTC (copre ora solare e legale e i ritardi di GitHub); lo script decide.
+# "Resoconto Settimanale": la domenica dalle 19:00 (ora di Roma) manda la mail con i numeri della settimana, una volta sola.
+# Gira ogni 15 minuti la domenica tra le 17 e le 21 UTC (copre ora solare e legale e i ritardi di GitHub); lo script decide.
+# GitHub può saltare o ritardare di ore gli schedule: un'attività pianificata di Claude lancia anche "Run workflow" alle 19:00 di Roma.
+# Lo script manda la mail una sola volta per settimana, quindi i lanci in più non creano doppioni.
 # Gratis (repository pubblico). Stesso utente dedicato del sync Zepp: secret ZEPP_SYNC_PASSWORD e FIREBASE_UID.
 # "Run workflow" con prova = sì manda subito una mail di prova (non segna la settimana come inviata).
 name: Mail Resoconto settimanale
 
 on:
   schedule:
-    - cron: '8,23,38,53 16-21 * * 0'
+    - cron: '8,23,38,53 17-21 * * 0'
   workflow_dispatch:
     inputs:
       prova:
