@@ -7,6 +7,7 @@ import { COUNTRIES, ageFromBirth } from '../core/vita.js';
 import { escapeHtml as esc } from '../core/dom.js';
 import { auth } from '../core/firebase.js';
 import { icon } from './icons.js';
+import { loadCorpo, ultima } from '../core/corpo.js';
 import {
   loadProfilo, saveProfilo, pesoAttuale, registraPeso, profiloCompleto, CAMPI_OBBLIGATORI,
 } from '../core/profilo.js';
@@ -53,6 +54,7 @@ const sheet = createSheet({ title: 'I miei dati', className: 'mp-form', body: `
       <div class="field"><label class="field-lbl" for="mp-sangue">Gruppo sanguigno</label><select id="mp-sangue">${SANGUE.map(v => `<option value="${v}">${v || '—'}</option>`).join('')}</select></div>
     </div>
     <div class="field"><label class="field-lbl" for="mp-allergie">Allergie e intolleranze</label><textarea class="input" id="mp-allergie" rows="2" placeholder="es. lattosio, polline"></textarea></div>
+    <p class="note" id="mp-corpo" hidden></p>
     <p class="note">Se cambi il peso, diventa la misura di oggi nello storico di Diet.</p>
 
     <div class="zen-eyebrow">Contatti</div>
@@ -127,6 +129,19 @@ $('#mp-ok').addEventListener('click', async () => {
   finally { btn.disabled = false; }
 });
 
+/** Ultimo BMI e ultima plicometria salvati sul proprio profilo da Workout → Misure. */
+async function drawCorpo() {
+  const el = $('#mp-corpo');
+  el.hidden = true;
+  try {
+    const { misure } = await loadCorpo();
+    const n = v => v.toLocaleString('it-IT'), g = m => new Date(m.data + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+    const b = ultima(misure, 'bmi'), p = ultima(misure, 'plico');
+    el.innerHTML = [b && `BMI <b>${n(b.bmi)}</b>, misurato il ${g(b)}.`, p && `Grasso corporeo <b>${n(p.grasso)}%</b>, plicometria del ${g(p)}.`].filter(Boolean).join('<br>');
+    el.hidden = !el.innerHTML;
+  } catch (e) { console.warn('profilo: misure', e); }
+}
+
 /**
  * Apre "I miei dati". Se il profilo non c'è ancora, parte dai dati già presenti
  * (modulo del TDEE in Diet e account Google), da confermare.
@@ -159,5 +174,6 @@ export async function openProfiloForm({ primaVolta = false } = {}) {
   $('#mp-ind').value = p.indirizzo || ''; $('#mp-cap').value = p.cap || ''; $('#mp-citta').value = p.citta || '';
   $('#mp-fuso').value = p.fuso || fusoLocale();
   $('#mp-ice-nome').value = p.ice?.nome || ''; $('#mp-ice-rel').value = p.ice?.relazione || ''; $('#mp-ice-tel').value = p.ice?.telefono || '';
+  drawCorpo();
   sheet.open();
 }

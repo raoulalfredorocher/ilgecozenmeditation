@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="styles/tokens.css"/>
   <link rel="stylesheet" href="styles/zen.css"/>
   <link rel="stylesheet" href="styles/libro.css"/>
+  <link rel="stylesheet" href="styles/misure.css"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&display=swap"/>
@@ -396,6 +397,7 @@
       <div class="segmented" role="group" aria-label="Sezioni di Workout">
         <button type="button" data-tab-btn="schede" aria-pressed="true">Workout</button>
         <button type="button" data-tab-btn="esercizi" aria-pressed="false">Exercise</button>
+        <button type="button" data-tab-btn="misure" aria-pressed="false">Misure</button>
         <button type="button" data-tab-btn="studio" aria-pressed="false">Studio</button>
         <button type="button" data-tab-btn="appunti" aria-pressed="false">Appunti</button>
       </div>
@@ -403,6 +405,7 @@
 
     <section class="tab-panel" id="tab-schede" aria-label="Workout"></section>
     <section class="tab-panel" id="tab-esercizi" aria-label="Exercise" hidden></section>
+    <section class="tab-panel" id="tab-misure" aria-label="Misure" hidden></section>
     <!-- Studio e Appunti: js/libro/studio.js (le viste le gestisce il motore, non .tab-panel) -->
     <section class="lb-view" id="tab-studio" aria-label="Studio" hidden></section>
     <section class="lb-view" id="tab-lezione" aria-label="Lezione" hidden></section>

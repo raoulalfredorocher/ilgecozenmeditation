@@ -34,6 +34,7 @@ export function scaleHistory(bil) {
 /**
  * Peso e % di grasso valevoli in una data: l'ultima misura fino a quel giorno, tra lo storico del profilo (misure a mano)
  * e le pesate della bilancia (`profile.bilancia`); nello stesso giorno vale la bilancia.
+ * Dopo una plicometria (voci `plico`) la % di grasso resta valida anche per i pesi segnati dopo, finché non se ne misura un'altra.
  */
 export function profileOn(profile, key) {
   const p = profile || {};
@@ -43,7 +44,12 @@ export function profileOn(profile, key) {
   if (!h.length) return p;
   let m = h[0];
   for (const x of h) if (x.date <= key) m = x;
-  return { ...p, peso: m.peso, bf: m.bf ?? '' };
+  let bf = m.bf ?? '';
+  if (!(parseFloat(bf) > 0)) {
+    const prima = h.filter(x => x.date <= key);
+    if (prima.some(x => x.plico)) bf = prima.filter(x => parseFloat(x.bf) > 0).pop()?.bf ?? '';
+  }
+  return { ...p, peso: m.peso, bf };
 }
 
 /**

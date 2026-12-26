@@ -1,6 +1,7 @@
 /**
- * main.js — pagina Workout (ex Allenamento): quattro schede (Workout, Exercise, Studio, Appunti).
- * Workout = schede.js (allenamenti → schede → esercizi); Exercise = il catalogo (esercizi.js + catalogo.js).
+ * main.js — pagina Workout (ex Allenamento): cinque schede (Workout, Exercise, Misure, Studio, Appunti).
+ * Workout = schede.js (allenamenti → schede → esercizi); Exercise = il catalogo (esercizi.js + catalogo.js);
+ * Misure = BMI e plicometria (misure.js).
  * Gli allenamenti fatti si vedono e si modificano nel calendario centrale.
  * Studio e Appunti sono il motore comune js/libro/studio.js con i contenuti in studio-lezioni.js e studio-appunti.js
  * (progressi in direction/studio_allenamento, audiolibro in audio/allenamento/).
@@ -12,13 +13,14 @@ import { startSync, state, onChange } from './state.js';
 import * as schede from './schede.js';
 import { openAvvia } from './avvia.js';
 import * as esercizi from './esercizi.js';
+import * as misure from './misure.js';
 import { flushPending } from './guida.js';
 import { openScarica } from './scarica.js';
 import { montaStudio } from '../../libro/studio.js';
 import * as libro from './studio-appunti.js';
 import * as percorso from './studio-lezioni.js';
 
-const TABS = { schede, esercizi };
+const TABS = { schede, esercizi, misure };
 let current = 'schede';
 
 const MENU = { schede: [['Scarica gli allenamenti…', openScarica]] };
@@ -33,7 +35,7 @@ function mostra(name) {
   document.querySelectorAll('.tab-panel').forEach(p => { p.hidden = p.id !== 'tab-' + name; });
   const more = $('al-more');
   if (more) more.hidden = !MENU[name]?.length;
-  $('al-cal').hidden = !TABS[name] || name === 'esercizi';
+  $('al-cal').hidden = name !== 'schede';
   if (TABS[name]) { history.replaceState(null, '', '#' + name); scrollTo({ top: 0 }); TABS[name].onShow?.(); }
 }
 
@@ -71,6 +73,7 @@ const h = location.hash.slice(1);
 st.scheda(st.inizio || (TABS[h] || LIBRO_TABS.includes(h) ? h : 'schede'));
 waitForUser().then(() => {
   startSync();
+  misure.start();
   // i salvataggi rimasti in sospeso si ritentano appena il registro è caricato (così non si duplicano)
   let flushed = false;
   onChange(what => { if (what === 'log' && !flushed) { flushed = true; flushPending(); } });

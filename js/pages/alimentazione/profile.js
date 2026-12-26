@@ -71,7 +71,9 @@ sheet.$('#pf-ok').addEventListener('click', async () => {
   if (!calcTdee(f)) return toast(f.peso ? 'Completa il profilo: sesso, data di nascita e altezza' : 'Scrivi il peso');
   const date = sheet.$('#pf-date').value || dateKey();
   const hist = history.filter(x => x.date !== date);
-  hist.push({ date, peso: f.peso, bf: f.bf });
+  // se la % di grasso è ancora quella della plicometria, la voce resta segnata come tale (core/profilo.js)
+  const plico = history.some(x => x.plico && parseFloat(x.bf) === parseFloat(f.bf) && x.date === date);
+  hist.push({ date, peso: f.peso, bf: f.bf, ...(plico && { plico }) });
   sheet.close();
   await saveProfile({ ...f, history: hist });
   toast('Profilo salvato');
