@@ -1,0 +1,43 @@
+/* Workout → Misure: BMI e plicometria (js/pages/allenamento/misure.js). Stile netto: variabili --hn-* di allenamento.html. */
+.ms-card { background: var(--hn-card); border: 1px solid var(--hn-line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+#tab-misure { gap: 12px; }
+#tab-misure .grid-2 { gap: 12px; }
+#tab-misure .field { gap: 0; }
+#tab-misure .field-lbl { font-size: var(--fs-sm); letter-spacing: 0; text-transform: none; color: var(--muted); font-weight: 500; margin: 0 0 6px; }
+#tab-misure .input { width: 100%; min-height: 48px; box-sizing: border-box; font-size: 1rem; }
+.ms-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ms-top h3 { margin: 0; font: 600 var(--fs-md)/1.3 'Geist', var(--font); letter-spacing: -.01em; color: var(--hn-text); }
+.ms-media { font-size: var(--fs-sm); font-weight: 500; color: var(--hn-blue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ms-come { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--hn-text); }
+.ms-plica { gap: 10px; }
+.ms-tre { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ms-tre span { display: block; font-size: var(--fs-xs); color: var(--muted); margin-bottom: 4px; }
+#tab-misure .ms-tre .input { text-align: center; padding: 0 6px; font-variant-numeric: tabular-nums; }
+.ms-avviso { margin: 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--danger); }
+.ms-guida summary, .ms-riga summary { cursor: pointer; list-style: none; font: 500 var(--fs-md)/1.3 'Geist', var(--font); color: var(--hn-text); }
+.ms-guida summary::-webkit-details-marker, .ms-riga summary::-webkit-details-marker { display: none; }
+.ms-guida summary::after { content: '+'; float: right; color: var(--muted); }
+.ms-guida[open] summary::after { content: '−'; }
+details.ms-card { display: block; }
+.ms-guida ol { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 8px; }
+.ms-guida li, .ms-guida p { font-size: var(--fs-sm); line-height: 1.5; color: var(--hn-text); }
+.ms-guida p { margin: 12px 0 0; }
+.ms-guida a { color: var(--hn-blue); }
+.ms-num { display: flex; align-items: baseline; gap: 10px; }
+.ms-num b { font: 600 2.5rem/1 'Geist', var(--font); letter-spacing: -.04em; color: var(--hn-text); font-variant-numeric: tabular-nums; }
+.ms-num span { font-size: var(--fs-md); color: var(--muted); }
+#ms-ris { display: flex; flex-direction: column; gap: 14px; }
+.ms-barra { position: relative; display: grid; grid-template-columns: 17.5fr 32.5fr 25fr 25fr; gap: 2px; height: 8px; }
+.ms-barra i { background: var(--hn-line); border-radius: 4px; }
+.ms-barra i:nth-child(2) { background: var(--hn-blue); }
+.ms-barra em { position: absolute; top: -4px; width: 4px; height: 16px; margin-left: -2px; border-radius: 2px; background: var(--hn-text); box-shadow: 0 0 0 2px var(--hn-card); }
+.ms-tacche { position: relative; height: 14px; margin-top: -8px; font-size: var(--fs-xs); color: var(--muted); }
+.ms-tacche span { position: absolute; transform: translateX(-50%); }
+.ms-dl { margin: 0; }
+.ms-dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--hn-line); font-size: var(--fs-sm); }
+.ms-dl dt { color: var(--muted); } .ms-dl dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; }
+.ms-az { display: flex; gap: 8px; } .ms-az .accent { flex: 1; }
+#ms-storico { display: flex; flex-direction: column; gap: 8px; }
+.ms-riga summary { display: flex; justify-content: space-between; gap: 12px; }
+.ms-riga summary span { font-weight: 400; }
+.ms-riga .ms-dl { margin: 12px 0 6px; }

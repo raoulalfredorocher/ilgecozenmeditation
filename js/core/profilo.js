@@ -106,7 +106,30 @@ export async function registraPeso(peso) {
   const f = senzaProfilo(d.tdeeForm, cache?.data);   // i campi del profilo restano solo nel profilo
   const date = oggiKey();
   const prima = (f.history || []).find(x => x.date === date);
-  f.history = [...(f.history || []).filter(x => x.date !== date), { date, peso: String(peso), bf: prima?.bf ?? '' }];
+  f.history = [...(f.history || []).filter(x => x.date !== date), { ...prima, date, peso: String(peso), bf: prima?.bf ?? '' }];
   f.peso = String(peso);
+  await setDoc(misureRef(uid), { ...d, tdeeForm: f });
+}
+/** Il modulo del TDEE di oggi, con i dati del profilo (peso, storico, sesso, altezza…): serve a mostrare come cambia il fabbisogno. */
+export async function moduloTdee() {
+  const [snap, p] = await Promise.all([getDoc(misureRef(auth.currentUser.uid)), loadProfilo()]);
+  return conProfilo(snap.exists() ? snap.data().tdeeForm : {}, p);
+}
+/** Porta nello storico `history` le % di grasso delle proprie plicometrie [{ data, ts, peso, grasso }], segnate con `plico: true`. */
+export function conPliche(history, pliche) {
+  const h = (history || []).map(({ plico, ...x }) => (plico ? { ...x, bf: '' } : x));   // via quelle vecchie: contano solo le misure salvate ora
+  for (const m of [...pliche].sort((a, b) => a.ts - b.ts)) {
+    const x = h.find(y => y.date === m.data);
+    if (x) Object.assign(x, { bf: m.grasso, plico: true });
+    else h.push({ date: m.data, peso: String(m.peso), bf: m.grasso, plico: true });
+  }
+  return h;
+}
+/** Riallinea lo storico delle misure (TDEE) alle proprie plicometrie salvate. */
+export async function registraPliche(pliche) {
+  const uid = auth.currentUser.uid, snap = await getDoc(misureRef(uid));
+  const d = snap.exists() ? snap.data() : { profiles: [], activeIdx: null };
+  const f = senzaProfilo(d.tdeeForm, await loadProfilo());
+  f.history = conPliche(f.history, pliche);
   await setDoc(misureRef(uid), { ...d, tdeeForm: f });
 }

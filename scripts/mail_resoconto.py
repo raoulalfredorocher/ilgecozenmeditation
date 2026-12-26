@@ -148,7 +148,12 @@ def profile_on(p, key):
     for x in h:
         if x["date"] <= key:
             m = x
-    return {**p, "peso": m["peso"], "bf": m.get("bf", "")}
+    bf = m.get("bf", "")
+    if not num(bf) > 0:   # dopo una plicometria la % resta valida anche per i pesi segnati dopo (come profileOn in js/core/bilancio.js)
+        prima = [x for x in h if x["date"] <= key]
+        if any(x.get("plico") for x in prima):
+            bf = next((x["bf"] for x in reversed(prima) if num(x.get("bf")) > 0), "")
+    return {**p, "peso": m["peso"], "bf": bf}
 
 
 def steps_base(lavoro):
